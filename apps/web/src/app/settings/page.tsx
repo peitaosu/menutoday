@@ -86,10 +86,14 @@ export default function SettingsPage() {
   const [familyNameDraft, setFamilyNameDraft] = useState("");
   const [editingFamilyName, setEditingFamilyName] = useState(false);
   const [inviteNotice, setInviteNotice] = useState<string | null>(null);
+  const [pageOrigin, setPageOrigin] = useState("");
   useEffect(() => {
     setFamilyNameDraft(family?.name ?? "");
     setEditingFamilyName(false);
   }, [family?.id, family?.name]);
+  useEffect(() => {
+    setPageOrigin(window.location.origin);
+  }, []);
 
   const canRenameFamily =
     family !== null &&
@@ -149,7 +153,18 @@ export default function SettingsPage() {
 
   const copyInviteLink = async (token: string) => {
     const url = `${window.location.origin}/join/${token}`;
-    await navigator.clipboard.writeText(url);
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(url);
+    } else {
+      const textarea = document.createElement("textarea");
+      textarea.value = url;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      textarea.remove();
+    }
     setInviteNotice(t("family.invite_copied"));
   };
 
@@ -931,7 +946,7 @@ export default function SettingsPage() {
                 {(invitationsQuery.data ?? []).map((inv) => (
                   <li key={inv.id} className="flex items-center gap-2 flex-wrap">
                     <code className="text-xs opacity-80 break-all">
-                      /join/{inv.token.slice(0, 12)}…
+                      {`${pageOrigin}/join/${inv.token}`}
                     </code>
                     <span className="badge badge-sm badge-success">
                       {inv.expires_at
