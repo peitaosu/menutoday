@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getApiFamiliesMe,
   postApiFamilies,
@@ -13,6 +13,7 @@ import { useTranslations } from "next-intl";
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { user, loading } = useAuth();
   const t = useTranslations();
 
@@ -47,7 +48,10 @@ export default function OnboardingPage() {
       if (res.error) throw res.error;
       return res.data;
     },
-    onSuccess: () => router.replace("/"),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["family"] });
+      router.replace("/");
+    },
     onError: () => setError(t("family.create_failed"))
   });
 
@@ -59,7 +63,10 @@ export default function OnboardingPage() {
       if (res.error) throw res.error;
       return res.data;
     },
-    onSuccess: () => router.replace("/"),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["family"] });
+      router.replace("/");
+    },
     onError: () => setError(t("family.join_failed"))
   });
 

@@ -55,7 +55,7 @@ export function createAuth(db: AppDb, options?: { secret?: string; baseURL?: str
       defaultCookieAttributes: {
         sameSite: "lax",
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production"
+        secure: (process.env.BETTER_AUTH_URL ?? "").startsWith("https")
       }
     }
   });

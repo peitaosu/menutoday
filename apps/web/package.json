@@ -15,7 +15,7 @@
     "@dicebear/styles": "^11.2.0",
     "@menu-today/api-client": "*",
     "@menu-today/domain": "*",
-    "@tanstack/react-query": "^5.76.0",
+    "@tanstack/react-query": "5.108.7",
     "lucide-react": "^0.511.0",
     "next": "^15.3.2",
     "next-intl": "^4.17.3",

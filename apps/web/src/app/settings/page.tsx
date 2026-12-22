@@ -254,7 +254,7 @@ export default function SettingsPage() {
           updated_at: current.updated_at
         }
       });
-      if (res.response.status === 409) {
+      if (res.response?.status === 409) {
         setSettingsConflict(t("settings.conflict"));
       }
     },

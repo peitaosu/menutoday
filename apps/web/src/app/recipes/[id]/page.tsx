@@ -128,7 +128,7 @@ export default function RecipeDetailPage() {
         }
       });
 
-      if (res.response.status === 409) {
+      if (res.response?.status === 409) {
         setConflictDetected(true);
         throw new Error(t("recipe.conflict"));
       }
