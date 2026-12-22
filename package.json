@@ -1,0 +1,34 @@
+{
+  "name": "menutoday",
+  "version": "0.1.0",
+  "license": "SEE LICENSE IN LICENSE",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "DATABASE_PATH=\"$PWD/data/menu_today.db\" PHOTOS_DIR=\"$PWD/data/photos\" npm run dev --workspace=@menu-today/api",
+    "dev:web": "npm run dev --workspace=@menu-today/web",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "db:generate": "npm run db:generate --workspace=@menu-today/db",
+    "seed:nutrition": "tsx scripts/build-nutrition-reference.ts",
+    "seed:htc": "tsx scripts/build-htc.ts",
+    "seed": "tsx scripts/seed.ts",
+    "backup": "tsx scripts/backup.ts",
+    "codegen:api": "tsx scripts/codegen-api.ts",
+    "check:docs": "tsx scripts/check-docs.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "@types/node": "^22.15.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.3"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "@menu-today/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "i18n:check": "tsx scripts/i18n-check.ts"
+  },
+  "dependencies": {
+    "@dicebear/core": "^11.2.0",
+    "@dicebear/styles": "^11.2.0",
+    "@menu-today/api-client": "*",
+    "@menu-today/domain": "*",
+    "@tanstack/react-query": "^5.76.0",
+    "lucide-react": "^0.511.0",
+    "next": "^15.3.2",
+    "next-intl": "^4.17.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.7",
+    "@types/react": "^19.1.4",
+    "@types/react-dom": "^19.1.5",
+    "daisyui": "^5.0.35",
+    "tailwindcss": "^4.1.7"
+  }
+}

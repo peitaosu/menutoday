@@ -1,0 +1,53 @@
+{
+  "name": "@menu-today/domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./schemas": {
+      "types": "./dist/schemas/index.d.ts",
+      "import": "./dist/schemas/index.js"
+    },
+    "./nutrition": {
+      "types": "./dist/nutrition/index.d.ts",
+      "import": "./dist/nutrition/index.js"
+    },
+    "./recommendation": {
+      "types": "./dist/recommendation/index.d.ts",
+      "import": "./dist/recommendation/index.js"
+    },
+    "./generation": {
+      "types": "./dist/generation/index.d.ts",
+      "import": "./dist/generation/index.js"
+    },
+    "./shopping": {
+      "types": "./dist/shopping/index.d.ts",
+      "import": "./dist/shopping/index.js"
+    },
+    "./capture": {
+      "types": "./dist/capture/index.d.ts",
+      "import": "./dist/capture/index.js"
+    },
+    "./assistant": {
+      "types": "./dist/assistant/index.d.ts",
+      "import": "./dist/assistant/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "ipaddr.js": "^2.2.0",
+    "ulid": "^2.3.0",
+    "undici": "^7.10.0",
+    "zod": "^4.0.0"
+  }
+}
