@@ -93,9 +93,12 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-6 px-4 py-6 wrap-anywhere">
-      <LanguageSwitcher className="self-end" />
-      <div className="flex flex-col items-center gap-1 text-center">
+    <div className="min-h-screen flex flex-col px-4 py-6 wrap-anywhere">
+      <div className="flex justify-end">
+        <LanguageSwitcher />
+      </div>
+      <div className="flex-1 flex flex-col items-center justify-center gap-6">
+        <div className="flex flex-col items-center gap-1 text-center">
         <img src="/pizza.svg" alt="" className="w-14 h-14" />
         <h1 className="text-3xl font-bold tracking-tight mt-3">menutoday</h1>
         <p className="text-sm opacity-70 max-w-xs">
@@ -228,6 +231,7 @@ export default function LoginPage() {
             {mode === "signin" ? t("login.to_signup") : t("login.to_signin")}
           </button>
         </div>
+      </div>
       </div>
     </div>
   );
