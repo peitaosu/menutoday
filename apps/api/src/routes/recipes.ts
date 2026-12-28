@@ -498,7 +498,7 @@ export async function registerRecipeRoutes(
       const member = await requireMember(runtime.auth, req, reply);
       if (!member) return;
 
-      const parts = req.files({ limits: { files: 5, fileSize: 15 * 1024 * 1024 } });
+      const parts = req.files({ limits: { files: 20, fileSize: 15 * 1024 * 1024 } });
       const results = [];
       let idx = 0;
 

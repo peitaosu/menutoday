@@ -506,10 +506,18 @@ export async function importHowToCook(
         .run();
     }
 
-    if (options.processPhotos !== false && parsed.localImages.length > 0 && !existing) {
+    if (options.processPhotos !== false && parsed.localImages.length > 0) {
+      const existingSha = new Set(
+        db
+          .select({ sha256: recipePhotos.sha256 })
+          .from(recipePhotos)
+          .where(eq(recipePhotos.recipeId, recipeId))
+          .all()
+          .map((p) => p.sha256)
+      );
       const mdDir = path.dirname(filePath);
-      let sortIdx = 0;
-      for (const relImg of parsed.localImages.slice(0, 3)) {
+      let sortIdx = existingSha.size;
+      for (const relImg of parsed.localImages) {
         const candidate = path.resolve(mdDir, decodeURIComponent(relImg));
         if (!candidate.startsWith(options.sourceRoot) || !fs.existsSync(candidate)) {
           continue;
@@ -517,6 +525,10 @@ export async function importHowToCook(
         try {
           const buf = fs.readFileSync(candidate);
           const processed = await processAndStorePhoto(buf, options.photosRootDir);
+          if (existingSha.has(processed.sha256)) {
+            continue;
+          }
+          existingSha.add(processed.sha256);
           db.insert(recipePhotos)
             .values({
               id: ulid(),

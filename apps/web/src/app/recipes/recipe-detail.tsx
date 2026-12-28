@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -34,6 +35,8 @@ export function RecipeDetail({ id }: { id: string }) {
   const [targetServings, setTargetServings] = useState<number | null>(null);
   const [cooking, setCooking] = useState(false);
   const [invalidCopy, setInvalidCopy] = useState(false);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const carouselRef = useRef<HTMLDivElement>(null);
   const { ask, confirmDialog } = useConfirmDialog();
   const path = { id };
   const options = getApiRecipesByIdOptions({ path });
@@ -168,14 +171,92 @@ export function RecipeDetail({ id }: { id: string }) {
         )}
       </header>
 
-      {recipe.photos[0] && (
-        <img
-          loading="lazy"
-          src={getPhotoUrl(recipe.photos[0].webp_path)}
-          alt={recipe.name}
-          className="w-full aspect-[4/3] object-cover rounded-box"
-        />
-      )}
+      {recipe.photos.length > 0 && (() => {
+        const activeIndex = Math.min(photoIndex, recipe.photos.length - 1);
+        const total = recipe.photos.length;
+        const goToPhoto = (idx: number) => {
+          setPhotoIndex(idx);
+          const el = carouselRef.current;
+          if (el) {
+            el.scrollTo({ left: idx * el.clientWidth, behavior: "smooth" });
+          }
+        };
+        return (
+          <div className="space-y-2">
+            <div className="relative">
+              <div
+                ref={carouselRef}
+                onScroll={(event) => {
+                  const el = event.currentTarget;
+                  if (el.clientWidth <= 0) return;
+                  const nextIdx = Math.round(el.scrollLeft / el.clientWidth);
+                  if (nextIdx >= 0 && nextIdx < total && nextIdx !== activeIndex) {
+                    setPhotoIndex(nextIdx);
+                  }
+                }}
+                className="carousel w-full rounded-box"
+              >
+                {recipe.photos.map((photo, idx) => (
+                  <div key={photo.id} className="carousel-item w-full">
+                    <img
+                      loading="lazy"
+                      src={getPhotoUrl(photo.webp_path)}
+                      alt={total > 1 ? `${recipe.name} (${idx + 1}/${total})` : recipe.name}
+                      className="w-full aspect-[4/3] object-cover"
+                    />
+                  </div>
+                ))}
+              </div>
+              {total > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label={t("photos.previous")}
+                    onClick={() => goToPhoto((activeIndex - 1 + total) % total)}
+                    className="btn btn-circle btn-sm bg-base-100/80 border-base-300 absolute left-2 top-1/2 -translate-y-1/2"
+                  >
+                    <ChevronLeft className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t("photos.next")}
+                    onClick={() => goToPhoto((activeIndex + 1) % total)}
+                    className="btn btn-circle btn-sm bg-base-100/80 border-base-300 absolute right-2 top-1/2 -translate-y-1/2"
+                  >
+                    <ChevronRight className="size-4" />
+                  </button>
+                  <span className="badge badge-sm bg-base-100/85 border-base-300 absolute bottom-2 right-2 tabular-nums">
+                    {activeIndex + 1} / {total}
+                  </span>
+                </>
+              )}
+            </div>
+            {total > 1 && (
+              <div className="flex gap-2 overflow-x-auto p-1 -m-1">
+                {recipe.photos.map((photo, idx) => (
+                  <button
+                    key={photo.id}
+                    type="button"
+                    aria-label={t("photos.preview", { n: idx + 1 })}
+                    aria-pressed={idx === activeIndex}
+                    onClick={() => goToPhoto(idx)}
+                    className={`shrink-0 rounded-field overflow-hidden border-2 ${
+                      idx === activeIndex ? "border-primary" : "border-base-300 opacity-75 hover:opacity-100"
+                    }`}
+                  >
+                    <img
+                      loading="lazy"
+                      src={getPhotoUrl(photo.thumb_path)}
+                      alt=""
+                      className="size-16 object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       <section className="card card-border bg-card p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

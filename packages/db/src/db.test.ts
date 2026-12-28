@@ -125,6 +125,28 @@ describe("packages/db migrations and hybrid CJK search", () => {
     const multi = searchRecipeIds(ctx.sqlite, { query: "川菜 豆腐" });
     expect(multi.ids).toEqual(["rec_2"]);
 
+    const pinyinInitials = searchRecipeIds(ctx.sqlite, { query: "fqdn" });
+    expect(pinyinInitials.ids).toEqual(["rec_1"]);
+
+    const fullPinyin = searchRecipeIds(ctx.sqlite, { query: "mapodoufu" });
+    expect(fullPinyin.ids).toEqual(["rec_2"]);
+
+    const mixedPinyin = searchRecipeIds(ctx.sqlite, { query: "fq牛腩" });
+    expect(mixedPinyin.ids).toEqual(["rec_1"]);
+
+    const fuzzySubseq = searchRecipeIds(ctx.sqlite, { query: "番茄牛腩" });
+    expect(fuzzySubseq.ids).toEqual(["rec_1"]);
+
+    const typoPinyin = searchRecipeIds(ctx.sqlite, { query: "fanqei" });
+    expect(typoPinyin.ids).toEqual(["rec_1"]);
+
+    const typoAlias = searchRecipeIds(ctx.sqlite, { query: "beaf" });
+    expect(typoAlias.ids).toEqual(["rec_1"]);
+
+    const paged = searchRecipeIds(ctx.sqlite, { query: "fanqie", limit: 1 });
+    expect(paged.ids).toEqual(["rec_1"]);
+    expect(paged.nextCursor).toBeNull();
+
     ctx.sqlite.close();
   });
 });

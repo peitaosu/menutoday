@@ -246,7 +246,7 @@ export default function LogPage() {
                   {recipesQuery.isError && (
                     <p role="alert" className="text-sm text-error">{recipesQuery.error.message || t("common.load_failed")}</p>
                   )}
-                  <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto">
+                  <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto p-1.5 -m-1.5">
                     {recipesQuery.data?.pages.flatMap((page) => page.items).map((recipe) => (
                       <button
                         key={recipe.id}

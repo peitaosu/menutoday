@@ -87,7 +87,7 @@ function RecipeWorkspace({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="lg:grid lg:grid-cols-[minmax(21rem,35%)_minmax(0,1fr)] lg:gap-7 lg:h-[calc(100dvh-7.5rem)]">
-      <div className={`${id ? "hidden lg:flex" : "flex"} flex-col gap-4 min-h-0 min-w-0 lg:overflow-y-auto lg:overscroll-contain`}>
+      <div className={`${id ? "hidden lg:flex" : "flex"} flex-col gap-4 min-h-0 min-w-0 lg:-mx-1.5 lg:px-1.5 lg:py-1 lg:overflow-y-auto lg:overscroll-contain`}>
         <div className="flex flex-wrap gap-3 items-center justify-between">
           <h1 className="text-2xl font-bold tracking-tight">{t("recipes.title")}</h1>
           <div className="flex gap-2 flex-wrap">
@@ -138,7 +138,7 @@ function RecipeWorkspace({ children }: { children: React.ReactNode }) {
           ref={results}
           role="region"
           aria-label={t("recipes.results")}
-          className="space-y-3 flex-none lg:pr-2 lg:[@media(height>=40rem)]:flex-1 lg:[@media(height>=40rem)]:overflow-y-auto"
+          className="space-y-3 flex-none lg:-ml-1.5 lg:pl-1.5 lg:pr-2 lg:py-1 lg:[@media(height>=40rem)]:flex-1 lg:[@media(height>=40rem)]:overflow-y-auto"
         >
           {recipes.isError && !isFetchNextPageError && <p role="alert" className="text-error">{t("common.load_failed")}</p>}
           {recipes.isLoading && <p role="status" className="text-center py-10">{t("common.loading")}</p>}
@@ -199,7 +199,7 @@ function RecipeWorkspace({ children }: { children: React.ReactNode }) {
           )}
         </div>
       </div>
-      <div key={selected} className={`${id || editingId ? "" : "hidden lg:block"} min-w-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-2`}>
+      <div key={selected} className={`${id || editingId ? "" : "hidden lg:block"} min-w-0 lg:-ml-1.5 lg:pl-1.5 lg:pr-2 lg:py-1 lg:overflow-y-auto lg:overscroll-contain`}>
         <RecipeSelection.Provider value={{ selected, suffix, editingId, setEditingId }}>{children}</RecipeSelection.Provider>
       </div>
       {creating && <RecipeEditor onClose={() => setCreating(false)} />}

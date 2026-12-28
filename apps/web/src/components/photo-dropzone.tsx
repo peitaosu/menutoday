@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { Camera, ImagePlus, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, ImagePlus, X } from "lucide-react";
 import { getPhotoUrl, uploadPhotos, type UploadedPhotoDescriptor } from "@menu-today/api-client";
 import { useTranslations } from "next-intl";
 
@@ -93,21 +93,56 @@ export function PhotoDropzone({
     >
       {children}
       <div className="flex flex-wrap items-center gap-3">
-        {photos.map((photo, index) => (
-          <div key={photo.sha256} className="relative">
-            <img src={getPhotoUrl(photo.thumb_path)} alt={t("photos.preview", { n: index + 1 })}
-              className="size-16 rounded object-cover border border-base-300" />
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => onPhotosChange((current) => current.filter((item) => item.sha256 !== photo.sha256))}
-              className="btn btn-xs btn-circle absolute -top-1.5 -right-1.5"
-              aria-label={t("photos.remove", { n: index + 1 })}
-            >
-              <X className="size-3" />
-            </button>
-          </div>
-        ))}
+        {photos.map((photo, index) => {
+          const movePhoto = (delta: -1 | 1) => {
+            onPhotosChange((current) => {
+              const target = index + delta;
+              if (target < 0 || target >= current.length) return current;
+              const next = [...current];
+              const [item] = next.splice(index, 1);
+              if (!item) return current;
+              next.splice(target, 0, item);
+              return next;
+            });
+          };
+          return (
+            <div key={photo.sha256} className="relative flex flex-col items-center gap-1">
+              <img src={getPhotoUrl(photo.thumb_path)} alt={t("photos.preview", { n: index + 1 })}
+                className="size-16 rounded object-cover border border-base-300" />
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onPhotosChange((current) => current.filter((item) => item.sha256 !== photo.sha256))}
+                className="btn btn-xs btn-circle absolute -top-1.5 -right-1.5"
+                aria-label={t("photos.remove", { n: index + 1 })}
+              >
+                <X className="size-3" />
+              </button>
+              {photos.length > 1 && (
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    disabled={disabled || index === 0}
+                    onClick={() => movePhoto(-1)}
+                    className="btn btn-xs btn-ghost px-1"
+                    aria-label={t("photos.move_left", { n: index + 1 })}
+                  >
+                    <ArrowLeft className="size-3" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={disabled || index === photos.length - 1}
+                    onClick={() => movePhoto(1)}
+                    className="btn btn-xs btn-ghost px-1"
+                    aria-label={t("photos.move_right", { n: index + 1 })}
+                  >
+                    <ArrowRight className="size-3" />
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
         <input ref={library} type="file" accept="image/*" multiple hidden disabled={disabled} onChange={pick} />
         <input ref={camera} type="file" accept="image/*" capture="environment" hidden disabled={disabled} onChange={pick} />
         <button

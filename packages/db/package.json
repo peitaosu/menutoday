@@ -33,6 +33,7 @@
     "better-sqlite3": "^11.9.1",
     "drizzle-orm": "^0.45.2",
     "fflate": "^0.8.4",
+    "pinyin-pro": "^3.29.5",
     "tar": "^7.4.3",
     "ulid": "^2.3.0",
     "zod": "^4.0.0"

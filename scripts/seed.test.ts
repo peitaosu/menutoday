@@ -30,6 +30,24 @@ describe("Phase 0 seed scripts and doc parity", () => {
     expect(parsed?.steps.length).toBeGreaterThanOrEqual(8);
     expect(parsed?.ingredients.some((i) => i.raw_name === "西红柿")).toBe(true);
     expect(parsed?.ingredients.some((i) => i.raw_name === "盐" && i.grams === 1.8)).toBe(true);
+
+    const multiImgMd = fs.readFileSync(
+      path.resolve(
+        process.cwd(),
+        "sources/HowToCook/dishes/vegetable_dish/手撕包菜/手撕包菜.md"
+      ),
+      "utf8"
+    );
+    const multiImgParsed = parseHowToCookMarkdown(
+      multiImgMd,
+      "dishes/vegetable_dish/手撕包菜/手撕包菜.md"
+    );
+    expect(multiImgParsed?.localImages).toEqual([
+      "./1.jpeg",
+      "./2.jpeg",
+      "./3.jpeg",
+      "./4.jpeg"
+    ]);
   });
 
   it("seeds nutrition reference and imports a batch of HowToCook recipes idempotently", async () => {
