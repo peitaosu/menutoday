@@ -292,6 +292,112 @@ describe("capture and public share API routes", () => {
     }
   });
 
+  it("resumes a photo draft with clarification progress and consumes only the reviewed version", async () => {
+    for (const key of LLM_ENV_KEYS) savedEnv.set(key, process.env[key]);
+    process.env.ASSISTANT_API_URL = "https://api.example.com/v1/chat/completions";
+    process.env.ASSISTANT_API_KEY = "test-key";
+    process.env.ASSISTANT_MODEL = "vision-model";
+    const photosDir = await fs.mkdtemp(path.join(os.tmpdir(), "menu-today-draft-"));
+    const { app } = await buildApp({
+      dbPath: ":memory:",
+      photosDir,
+      llmFetchImpl: async (body) => {
+        expect(body).toContain("Fry until crisp");
+        expect(body).toContain("Tofu draft");
+        return extractionContent({ name: "Crispy tofu" });
+      }
+    });
+    try {
+      const cookie = await signUpAndGetCookie(app);
+      const headers = { cookie };
+      const sha256 = "d".repeat(64);
+      const photo = {
+        webp_path: `2026/${sha256}.webp`,
+        thumb_path: `2026/${sha256}_thumb.webp`,
+        width: 32,
+        height: 32,
+        sort: 0,
+        sha256
+      };
+      const drafts = "/api/capture/drafts";
+      const excess = await app.inject({
+        method: "POST",
+        url: drafts,
+        headers,
+        payload: { name: "Too many", payload: { photos: Array(6).fill(photo) } }
+      });
+      expect(excess.statusCode).toBe(400);
+      const created = await app.inject({
+        method: "POST",
+        url: drafts,
+        headers,
+        payload: { name: "Photo", payload: { photos: [photo] } }
+      });
+      expect(created.statusCode).toBe(200);
+      const draft = created.json();
+      expect(draft.payload).toEqual({ photos: [photo], ai_completed_fields: [] });
+      const url = `${drafts}/${draft.id}`;
+      const progress = {
+        recipe: { name: "Tofu draft", photos: [photo], dish_role: "vegetable" },
+        ingredients: [],
+        can_save_recipe: false,
+        ai_completed_fields: ["dish_role"],
+        questions: [{ id: "how", kind: "steps", question: "How?" }],
+        answers: [{ id: "how", answer: "Fry until crisp" }],
+        alias_bindings: [{ alias: "Tofu", food_id: null }]
+      };
+      const updated = await app.inject({
+        method: "PUT",
+        url,
+        headers,
+        payload: { updated_at: draft.updated_at, narration: "One block of tofu", payload: progress }
+      });
+      expect(updated.statusCode).toBe(200);
+      const list = await app.inject({ method: "GET", url: drafts, headers });
+      const [stored] = list.json().items;
+      expect(stored).toMatchObject({ id: draft.id, narration: "One block of tofu", payload: progress });
+      const resumed = await app.inject({
+        method: "POST",
+        url: "/api/capture/extract",
+        headers,
+        payload: {
+          text: stored.narration,
+          photos: stored.payload.recipe.photos,
+          prior: { preview: stored.payload, answers: stored.payload.answers }
+        }
+      });
+      expect(resumed.statusCode).toBe(200);
+      const { recipe } = resumed.json().preview;
+      expect(recipe).toMatchObject({ name: "Crispy tofu", photos: [photo] });
+      const save = {
+        request_id: "draft-consume",
+        draft_id: draft.id,
+        recipe: { ...recipe, payload: { steps: recipe.steps } }
+      };
+      const conflict = await app.inject({
+        method: "POST",
+        url: "/api/capture/save",
+        headers,
+        payload: { ...save, draft_updated_at: "2020-01-01T00:00:00.000Z" }
+      });
+      expect(conflict.statusCode).toBe(409);
+      expect(conflict.json().code).toBe("VERSION_CONFLICT");
+      expect((await app.inject({ method: "GET", url, headers })).statusCode).toBe(200);
+      const saved = await app.inject({
+        method: "POST",
+        url: "/api/capture/save",
+        headers,
+        payload: { ...save, draft_updated_at: stored.updated_at }
+      });
+      expect(saved.statusCode).toBe(200);
+      expect(saved.json().photos[0]).toMatchObject(photo);
+      expect((await app.inject({ method: "GET", url, headers })).statusCode).toBe(404);
+    } finally {
+      await app.close();
+      await fs.rm(photosDir, { recursive: true, force: true });
+    }
+  });
+
   it("falls back to a labeled AI knowledge candidate when no web page fetches", async () => {
     for (const key of LLM_ENV_KEYS) {
       savedEnv.set(key, process.env[key]);

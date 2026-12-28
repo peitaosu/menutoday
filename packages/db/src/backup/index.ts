@@ -7,12 +7,12 @@ import { pipeline } from "node:stream/promises";
 import zlib from "node:zlib";
 import * as tar from "tar";
 import { unzipSync, zipSync } from "fflate";
-import type Database from "better-sqlite3";
+import Database from "better-sqlite3";
 import {
   BackupManifestSchema,
   type BackupManifest
 } from "@menu-today/domain/schemas";
-import { openDatabase } from "../client.js";
+import { openDatabase, type AppDb } from "../client.js";
 
 export type BackupArchiveFormat = "tar.zst" | "zip" | "tar.gz";
 
@@ -22,6 +22,7 @@ export const INCLUDED_BACKUP_TABLES = [
   "families",
   "family_members",
   "invitations",
+  "nutritions",
   "canonical_foods",
   "food_aliases",
   "pantry",
@@ -42,6 +43,25 @@ export const INCLUDED_BACKUP_TABLES = [
 export const MAX_RESTORE_ARCHIVE_BYTES = 500 * 1024 * 1024;
 export const MAX_UNCOMPRESSED_BYTES = 1500 * 1024 * 1024;
 export const MAX_ARCHIVE_ENTRIES = 50_000;
+
+export function acquireDatabaseLock(dbPath: string, mode: "service" | "restore"): Database.Database {
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  const target = fs.existsSync(dbPath) ? fs.realpathSync(dbPath) : path.resolve(dbPath);
+  const lock = new Database(`${target}.lock`, { timeout: 0 });
+  try {
+    lock.exec(mode === "restore" ? "BEGIN EXCLUSIVE" : "BEGIN; SELECT count(*) FROM sqlite_schema");
+    if (fs.existsSync(`${target}.restore-pending`)) {
+      throw new Error(`Incomplete restore. Check ${target}.restore-pending and recover the database and photos before restarting.`);
+    }
+    return lock;
+  } catch (error) {
+    lock.close();
+    if (error instanceof Database.SqliteError && error.code === "SQLITE_BUSY") {
+      throw new Error("Database in use. Stop the API and wait for any backup or restore to finish.", { cause: error });
+    }
+    throw error;
+  }
+}
 
 function formatTimestampSlug(date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -255,8 +275,8 @@ async function extractTarSafe(tarFilePath: string, resolvedStage: string): Promi
         securityViolation = "Archive exceeds 1.5 GB uncompressed ceiling.";
         return;
       }
-      if (entry.type === "SymbolicLink" || entry.type === "Link") {
-        securityViolation = `Rejected symlink entry: ${entry.path}`;
+      if (entry.type !== "File" && entry.type !== "Directory") {
+        securityViolation = `Rejected unsupported archive entry: ${entry.path}`;
         return;
       }
       try {
@@ -297,15 +317,26 @@ async function extractArchiveToStage(
 
   if (format === "zip") {
     const raw = await fsp.readFile(archivePath);
-    const entries = unzipSync(new Uint8Array(raw));
-    let entryCount = 0;
+    const paths = new Set<string>();
     let totalBytes = 0;
-    for (const [entryPath, data] of Object.entries(entries)) {
-      entryCount += 1;
-      totalBytes += data.byteLength;
-      if (entryCount > MAX_ARCHIVE_ENTRIES) {
-        throw new Error("BACKUP_INVALID: Archive exceeds maximum entry count.");
+    const entries = unzipSync(raw, {
+      filter: ({ name, originalSize }) => {
+        const dest = assertSafeArchivePath(resolvedStage, name);
+        if (paths.has(dest)) throw new Error("BACKUP_INVALID: Duplicate archive entry.");
+        paths.add(dest);
+        if (paths.size > MAX_ARCHIVE_ENTRIES) {
+          throw new Error("BACKUP_INVALID: Archive exceeds maximum entry count.");
+        }
+        totalBytes += originalSize;
+        if (totalBytes > MAX_UNCOMPRESSED_BYTES) {
+          throw new Error("BACKUP_INVALID: Archive exceeds 1.5 GB uncompressed ceiling.");
+        }
+        return true;
       }
+    });
+    totalBytes = 0;
+    for (const [entryPath, data] of Object.entries(entries)) {
+      totalBytes += data.byteLength;
       if (totalBytes > MAX_UNCOMPRESSED_BYTES) {
         throw new Error("BACKUP_INVALID: Archive exceeds 1.5 GB uncompressed ceiling.");
       }
@@ -321,7 +352,7 @@ async function extractArchiveToStage(
   }
 
   if (format === "tar.zst") {
-    const decompressedTar = path.join(resolvedStage, "..", `decompressed-${Date.now()}.tar`);
+    const decompressedTar = path.join(resolvedStage, "..", "archive.tar");
     try {
       await pipeline(
         fs.createReadStream(archivePath),
@@ -340,123 +371,190 @@ async function extractArchiveToStage(
   await extractTarSafe(archivePath, resolvedStage);
 }
 
+async function verifyPhotos(photosDir: string, manifest: BackupManifest): Promise<Map<string, string>> {
+  const photos = new Map(manifest.photos.map((photo) => [photo.path, photo]));
+  const files = await listFilesRecursive(photosDir);
+  if (files.length !== manifest.photos.length || photos.size !== files.length) {
+    throw new Error("BACKUP_INVALID: Photo files do not match the manifest.");
+  }
+  const hashes = new Map<string, string>();
+  for (const file of files) {
+    const photo = photos.get(`photos/${path.relative(photosDir, file).split(path.sep).join("/")}`);
+    if (!photo) throw new Error("BACKUP_INVALID: Unlisted photo in archive.");
+    const bytes = await fsp.readFile(file);
+    if (bytes.length !== photo.bytes || crypto.createHash("sha256").update(bytes).digest("hex") !== photo.sha256) {
+      throw new Error("BACKUP_INVALID: Photo size or SHA-256 mismatch.");
+    }
+    hashes.set(photo.path, photo.sha256);
+  }
+  return hashes;
+}
+
+function stageDatabase(
+  dbPath: string,
+  tablesDir: string,
+  manifest: BackupManifest,
+  photos: Map<string, string>,
+  seedLegacyNutrition?: (db: AppDb) => void
+): void {
+  const legacy = !manifest.included_tables.includes("nutritions");
+  const tables = INCLUDED_BACKUP_TABLES.filter((table) => !legacy || table !== "nutritions");
+  if (
+    tables.length !== manifest.included_tables.length ||
+    tables.length !== Object.keys(manifest.table_counts).length ||
+    tables.some((table) => !manifest.included_tables.includes(table) || !Object.hasOwn(manifest.table_counts, table))
+  ) {
+    throw new Error("BACKUP_INVALID: Incomplete or unsupported table manifest.");
+  }
+
+  const { sqlite, db } = openDatabase(dbPath);
+  try {
+    if (manifest.drizzle_migration_hash !== getLatestMigrationHash(sqlite)) {
+      throw new Error("BACKUP_INVALID: Database migration does not match this release.");
+    }
+    sqlite.pragma("journal_mode = DELETE");
+    sqlite.pragma("foreign_keys = OFF");
+    sqlite.transaction(() => {
+      if (legacy && seedLegacyNutrition) {
+        seedLegacyNutrition(db);
+        sqlite.exec("DELETE FROM food_aliases; DELETE FROM canonical_foods");
+      }
+      sqlite.exec("DELETE FROM settings");
+      for (const table of tables) {
+        const tableFile = path.join(tablesDir, `${table}.json`);
+        if (!fs.existsSync(tableFile)) {
+          throw new Error(`BACKUP_INVALID: Missing table ${table}.`);
+        }
+        const rows: unknown = JSON.parse(fs.readFileSync(tableFile, "utf8"));
+        if (!Array.isArray(rows) || rows.length !== manifest.table_counts[table]) {
+          throw new Error(`BACKUP_INVALID: Row count mismatch for ${table}.`);
+        }
+        if (!rows.length) continue;
+
+        const info = sqlite.pragma(`table_info("${table}")`) as Array<{ name: string }>;
+        const columns = info.map(({ name }) => name);
+        const stmt = sqlite.prepare(`INSERT INTO "${table}" VALUES (${columns.map(() => "?").join(", ")})`);
+        for (const row of rows) {
+          if (
+            !row || typeof row !== "object" || Object.keys(row).length !== columns.length ||
+            columns.some((column) => !Object.hasOwn(row, column))
+          ) {
+            throw new Error(`BACKUP_INVALID: Unexpected columns in ${table}.`);
+          }
+          if (table === "recipe_photos" && (
+            photos.get(`photos/${row.webp_path}`) !== row.sha256 || !photos.has(`photos/${row.thumb_path}`)
+          )) {
+            throw new Error("BACKUP_INVALID: Recipe photo or thumbnail does not match the archive.");
+          }
+          if (table === "meal_logs") row.request_id = null;
+          stmt.run(...columns.map((column) => row[column]));
+        }
+      }
+      sqlite.exec("DELETE FROM sessions");
+    })();
+    sqlite.pragma("foreign_keys = ON");
+    if ((sqlite.pragma("foreign_key_check") as unknown[]).length > 0) {
+      throw new Error("BACKUP_INVALID: foreign_key_check failed.");
+    }
+    if (sqlite.pragma("integrity_check", { simple: true }) !== "ok") {
+      throw new Error("BACKUP_INVALID: integrity_check failed.");
+    }
+  } finally {
+    sqlite.close();
+  }
+}
+
+function installRestore(
+  dbPath: string,
+  photosDir: string,
+  stagedDb: string,
+  stagedPhotos: string,
+  backupsDir: string
+): string {
+  fs.mkdirSync(path.dirname(photosDir), { recursive: true });
+  fs.mkdirSync(backupsDir, { recursive: true });
+  const backup = fs.mkdtempSync(path.join(backupsDir, `pre-restore-${formatTimestampSlug()}-`));
+  const pending = `${dbPath}.restore-pending`;
+  const moved: Array<[string, string]> = [];
+  function move(from: string, to: string) {
+    fs.renameSync(from, to);
+    moved.push([from, to]);
+  }
+  fs.writeFileSync(pending, JSON.stringify({ dbPath, photosDir, backup }), { flag: "wx" });
+  try {
+    for (const suffix of ["", "-wal", "-shm", "-journal"]) {
+      const file = `${dbPath}${suffix}`;
+      const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+      if (stat) {
+        if (!stat.isFile()) throw new Error(`Expected a regular SQLite file at ${file}.`);
+        move(file, path.join(backup, `database.db${suffix}`));
+      }
+    }
+    const photos = fs.lstatSync(photosDir, { throwIfNoEntry: false });
+    if (photos) {
+      if (!photos.isDirectory()) throw new Error(`Expected a photo directory at ${photosDir}.`);
+      move(photosDir, path.join(backup, "photos"));
+    }
+    move(stagedDb, dbPath);
+    move(stagedPhotos, photosDir);
+    fs.unlinkSync(pending);
+    return backup;
+  } catch (error) {
+    try {
+      for (const [from, to] of moved.reverse()) fs.renameSync(to, from);
+      fs.unlinkSync(pending);
+    } catch (rollbackError) {
+      throw new AggregateError([error, rollbackError], `Restore rollback failed. Keep the API stopped and recover from ${backup}.`);
+    }
+    throw error;
+  }
+}
+
 export async function restorePortableArchive(
   archivePath: string,
   targetDbPath: string,
   targetPhotosDir: string,
-  backupsDir: string
-): Promise<{
-  restored_tables: Record<string, number>;
-  restored_photos: number;
-}> {
+  backupsDir: string,
+  seedLegacyNutrition?: (db: AppDb) => void
+) {
   const stat = await fsp.stat(archivePath);
+  if (!stat.isFile()) throw new Error("BACKUP_INVALID: Expected an archive file.");
   if (stat.size > MAX_RESTORE_ARCHIVE_BYTES) {
     throw new Error("PAYLOAD_TOO_LARGE: Backup archive exceeds 500 MB limit.");
   }
-
-  const stageDir = await fsp.mkdtemp(path.join(os.tmpdir(), "menu-today-restore-"));
-  const resolvedStage = path.resolve(stageDir);
-
+  const dbPath = path.resolve(targetDbPath);
+  const photosDir = path.resolve(targetPhotosDir);
+  const backupRoot = path.resolve(backupsDir);
+  if (
+    !targetDbPath || targetDbPath === ":memory:" || !targetPhotosDir || photosDir === path.parse(photosDir).root ||
+    [dbPath, backupRoot].some((target) => target === photosDir || target.startsWith(`${photosDir}${path.sep}`)) ||
+    photosDir.startsWith(`${backupRoot}${path.sep}`) || ["-wal", "-shm", "-journal"].some((suffix) => photosDir === dbPath + suffix)
+  ) {
+    throw new Error("Restore requires a file database and separate photo and backup directories.");
+  }
+  const lock = acquireDatabaseLock(dbPath, "restore");
+  let stage: string | undefined;
   try {
-    await extractArchiveToStage(archivePath, resolvedStage);
-
-    const manifestPath = path.join(resolvedStage, "manifest.json");
+    stage = await fsp.mkdtemp(path.join(path.dirname(dbPath), ".restore-"));
+    const extracted = path.join(stage, "archive");
+    const stagedDb = path.join(stage, "verified.db");
+    const stagedPhotos = path.join(extracted, "photos");
+    await fsp.mkdir(extracted);
+    await extractArchiveToStage(archivePath, extracted);
+    const manifestPath = path.join(extracted, "manifest.json");
     if (!fs.existsSync(manifestPath)) {
       throw new Error("BACKUP_INVALID: manifest.json missing from archive.");
     }
-
-    const rawManifest = JSON.parse(await fsp.readFile(manifestPath, "utf8"));
-    const manifestParsed = BackupManifestSchema.safeParse(rawManifest);
-    if (!manifestParsed.success) {
-      throw new Error("BACKUP_INVALID: manifest.json failed schema validation.");
-    }
-    const manifest = manifestParsed.data;
-
-    for (const photo of manifest.photos) {
-      const fullPhoto = path.resolve(resolvedStage, photo.path);
-      if (!fullPhoto.startsWith(`${resolvedStage}${path.sep}`) || !fs.existsSync(fullPhoto)) {
-        throw new Error(`BACKUP_INVALID: Missing photo ${photo.path}`);
-      }
-      const buf = await fsp.readFile(fullPhoto);
-      const actualSha = crypto.createHash("sha256").update(buf).digest("hex");
-      if (actualSha !== photo.sha256) {
-        throw new Error(`BACKUP_INVALID: SHA-256 mismatch for ${photo.path}`);
-      }
-    }
-
-    const tempDbPath = path.join(resolvedStage, "verified.db");
-    const tempCtx = openDatabase(tempDbPath);
-    const restoredTables: Record<string, number> = {};
-
-    try {
-      tempCtx.sqlite.pragma("foreign_keys = OFF");
-      tempCtx.sqlite.transaction(() => {
-        tempCtx.sqlite.prepare("DELETE FROM settings").run();
-        for (const table of INCLUDED_BACKUP_TABLES) {
-          const tableFile = path.join(resolvedStage, "tables", `${table}.json`);
-          if (!fs.existsSync(tableFile)) {
-            restoredTables[table] = 0;
-            continue;
-          }
-          const rows = JSON.parse(
-            fs.readFileSync(tableFile, "utf8")
-          ) as Array<Record<string, unknown>>;
-          restoredTables[table] = rows.length;
-          if (rows.length === 0) continue;
-
-          const columns = Object.keys(rows[0]!);
-          const colList = columns.map((c) => `"${c}"`).join(", ");
-          const placeholders = columns.map(() => "?").join(", ");
-          const stmt = tempCtx.sqlite.prepare(
-            `INSERT INTO "${table}" (${colList}) VALUES (${placeholders})`
-          );
-          for (const row of rows) {
-            stmt.run(...columns.map((c) => row[c]));
-          }
-        }
-        tempCtx.sqlite.prepare("DELETE FROM sessions").run();
-      })();
-
-      tempCtx.sqlite.pragma("foreign_keys = ON");
-      const fkErrors = tempCtx.sqlite.pragma("foreign_key_check") as unknown[];
-      if (fkErrors.length > 0) {
-        throw new Error(
-          `BACKUP_INVALID: foreign_key_check failed with ${fkErrors.length} violations.`
-        );
-      }
-    } finally {
-      tempCtx.sqlite.close();
-    }
-
-    if (fs.existsSync(targetDbPath)) {
-      const liveCtx = openDatabase(targetDbPath, { runMigrations: false });
-      try {
-        await createHotSqliteSnapshot(liveCtx.sqlite, backupsDir);
-      } finally {
-        liveCtx.sqlite.close();
-      }
-    }
-
-    await fsp.mkdir(path.dirname(targetDbPath), { recursive: true });
-    await fsp.copyFile(tempDbPath, targetDbPath);
-    for (const suffix of ["-wal", "-shm"]) {
-      const sidecar = `${targetDbPath}${suffix}`;
-      if (fs.existsSync(sidecar)) {
-        await fsp.rm(sidecar, { force: true });
-      }
-    }
-
-    const stagedPhotos = path.join(resolvedStage, "photos");
-    if (fs.existsSync(stagedPhotos)) {
-      await fsp.mkdir(targetPhotosDir, { recursive: true });
-      await fsp.cp(stagedPhotos, targetPhotosDir, { recursive: true, force: true });
-    }
-
-    return {
-      restored_tables: restoredTables,
-      restored_photos: manifest.photos.length
-    };
+    const parsed = BackupManifestSchema.safeParse(JSON.parse(await fsp.readFile(manifestPath, "utf8")));
+    if (!parsed.success) throw new Error("BACKUP_INVALID: manifest.json failed schema validation.");
+    const manifest = parsed.data;
+    await fsp.mkdir(stagedPhotos, { recursive: true });
+    const photos = await verifyPhotos(stagedPhotos, manifest);
+    stageDatabase(stagedDb, path.join(extracted, "tables"), manifest, photos, seedLegacyNutrition);
+    const backup = installRestore(dbPath, photosDir, stagedDb, stagedPhotos, backupRoot);
+    return { restored_tables: manifest.table_counts, restored_photos: photos.size, backup };
   } finally {
-    await fsp.rm(stageDir, { recursive: true, force: true });
+    lock.close();
+    if (stage) await fsp.rm(stage, { recursive: true, force: true });
   }
 }

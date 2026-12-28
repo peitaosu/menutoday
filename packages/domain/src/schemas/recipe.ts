@@ -63,6 +63,7 @@ export type RecipePhoto = z.infer<typeof RecipePhotoSchema>;
 
 export const RecipeSummarySchema = z.object({
   id: EntityIdSchema,
+  read_only: z.boolean(),
   name: z.string(),
   description: z.string(),
   dish_role: DishRoleSchema,

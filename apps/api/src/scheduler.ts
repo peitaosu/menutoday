@@ -2,22 +2,9 @@ import path from "node:path";
 import cron, { type ScheduledTask } from "node-cron";
 import { and, asc, eq } from "drizzle-orm";
 import { families, jobRuns } from "@menu-today/db";
-import { DEFAULT_SETTINGS } from "@menu-today/domain";
+import { DEFAULT_SETTINGS, getHouseholdDate } from "@menu-today/domain";
 import { createHotSqliteSnapshot } from "@menu-today/db/backup";
 import { loadSettingsRow, type AppRuntime } from "./context.js";
-
-function formatLocalDate(tz: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).formatToParts(new Date());
-  const y = parts.find((p) => p.type === "year")?.value ?? "2026";
-  const m = parts.find((p) => p.type === "month")?.value ?? "01";
-  const d = parts.find((p) => p.type === "day")?.value ?? "01";
-  return `${y}-${m}-${d}`;
-}
 
 export async function runIdempotentJob(
   runtime: AppRuntime,
@@ -78,7 +65,7 @@ export class HouseholdScheduler {
 
   constructor(private readonly runtime: AppRuntime) {}
 
-  start(timezoneOverride?: string): void {
+  start(): void {
     this.stop();
     const firstFamily = this.runtime.db
       .select({ id: families.id })
@@ -88,13 +75,13 @@ export class HouseholdScheduler {
     const settings = firstFamily
       ? loadSettingsRow(this.runtime.db, firstFamily.id).settings
       : DEFAULT_SETTINGS;
-    const tz = timezoneOverride ?? settings.timezone;
+    const tz = settings.timezone;
     const backupsDir = path.resolve(path.dirname(this.runtime.dbPath), "backups");
 
     const backupTask = cron.schedule(
       "30 3 * * *",
       () => {
-        const day = formatLocalDate(tz);
+        const day = getHouseholdDate(tz);
         void runIdempotentJob(
           this.runtime,
           "hot_backup",

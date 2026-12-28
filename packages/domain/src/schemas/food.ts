@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   AliasSourceSchema,
   AllergenGroupSchema,
+  DishRoleSchema,
   EntityIdSchema,
   IngredientStateSchema,
   MarketAisleSchema,
@@ -106,7 +107,10 @@ export const NutritionEstimateSchema = z.object({
 });
 export type NutritionEstimate = z.infer<typeof NutritionEstimateSchema>;
 
-export const NutritionSnapshotSchema = NutritionEstimateSchema;
+export const NutritionSnapshotSchema = NutritionEstimateSchema.extend({
+  dish_role: DishRoleSchema.optional(),
+  pagoda_grams: z.partialRecord(PagodaGroupSchema, z.number().nonnegative()).optional()
+});
 export type NutritionSnapshot = z.infer<typeof NutritionSnapshotSchema>;
 
 export const IngredientNutritionTraceSchema = z.object({

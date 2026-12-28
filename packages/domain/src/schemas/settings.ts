@@ -10,6 +10,15 @@ import {
 import { CapturePreviewSchema } from "./capture.js";
 import { MealLogItemInputSchema } from "./log.js";
 
+export function getHouseholdDate(timeZone: string, now = new Date()): string {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(now);
+}
+
 function isValidIanaTimezone(tz: string): boolean {
   try {
     Intl.DateTimeFormat("en-US", { timeZone: tz });
@@ -231,6 +240,7 @@ export type AssistantChatInput = z.infer<typeof AssistantChatInputSchema>;
 
 export const AssistantChatResponseSchema = z.object({
   reply: z.string(),
+  menu_updated_at: TimestampSchema.optional(),
   proposals: AssistantProposalSetSchema,
   dropped_proposals_count: z.int().nonnegative()
 });
@@ -258,9 +268,3 @@ export const BackupManifestSchema = z.object({
   photos: z.array(BackupPhotoEntrySchema)
 });
 export type BackupManifest = z.infer<typeof BackupManifestSchema>;
-
-export const BackupRestoreResponseSchema = z.object({
-  restored_tables: z.record(z.string(), z.int().nonnegative()),
-  restored_photos: z.int().nonnegative()
-});
-export type BackupRestoreResponse = z.infer<typeof BackupRestoreResponseSchema>;

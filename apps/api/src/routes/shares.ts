@@ -2,9 +2,8 @@ import crypto from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
-import { ulid } from "ulid";
-import { menus, menuVersions, shares } from "@menu-today/db";
+import { and, eq, inArray, isNull } from "drizzle-orm";
+import { menuVersions, shares } from "@menu-today/db";
 import {
   ApiErrorSchema,
   LocalDateSchema,
@@ -14,7 +13,6 @@ import {
   type MenuVersionSnapshot
 } from "@menu-today/domain";
 import {
-  buildMenuVersionSnapshot,
   loadMenuDetailByDate,
   loadNutritionContext,
   loadSettingsRow,
@@ -22,6 +20,7 @@ import {
   sendApiError,
   type AppRuntime
 } from "../context.js";
+import { ensureMenuVersion, findMenuRow } from "../menu-write.js";
 
 export async function registerShareRoutes(
   app: FastifyInstance,
@@ -75,117 +74,62 @@ export async function registerShareRoutes(
       const ctx = await requireFamilyMember(runtime.auth, runtime.db, req, reply);
       if (!ctx) return;
 
-      const menuRow = runtime.db
-        .select()
-        .from(menus)
-        .where(and(eq(menus.familyId, ctx.familyId), eq(menus.date, req.params.date)))
-        .get();
-      if (!menuRow) {
-        return sendApiError(reply, 404, "NOT_FOUND", "Menu not found for date.");
-      }
+      const { action, expires_in_hours } = req.body;
+      const nutCtx = action === "revoke" ? null : loadNutritionContext(runtime.db);
+      const result = runtime.sqlite.transaction(() => {
+        const menuRow = findMenuRow(runtime.db, ctx.familyId, req.params.date);
+        if (!menuRow) return null;
 
-      const now = new Date().toISOString();
-      const versions = runtime.db
-        .select()
-        .from(menuVersions)
-        .where(eq(menuVersions.menuId, menuRow.id))
-        .orderBy(desc(menuVersions.version))
-        .all();
-
-      if (req.body.action === "revoke") {
-        if (versions.length > 0) {
+        const now = new Date().toISOString();
+        if (action === "revoke" || action === "rotate") {
+          const versions = runtime.db
+            .select({ id: menuVersions.id })
+            .from(menuVersions)
+            .where(eq(menuVersions.menuId, menuRow.id));
           runtime.db
             .update(shares)
             .set({ revokedAt: now })
-            .where(
-              and(
-                inArray(
-                  shares.menuVersionId,
-                  versions.map((v) => v.id)
-                ),
-                isNull(shares.revokedAt)
-              )
-            )
+            .where(and(inArray(shares.menuVersionId, versions), isNull(shares.revokedAt)))
             .run();
         }
-        return { share: null };
-      }
+        if (action === "revoke") return { share: null };
 
-      const { settings } = loadSettingsRow(runtime.db, ctx.familyId);
-      const nutCtx = loadNutritionContext(runtime.db);
-      const detail = loadMenuDetailByDate(
-        runtime.db,
-        req.params.date,
-        settings,
-        ctx.familyId,
-        ctx.visibleUserIds,
-        nutCtx
-      )!;
-
-      let versionId: string;
-      const existingVersion = versions.find(
-        (v) => v.version === menuRow.currentVersion
-      );
-      if (existingVersion) {
-        versionId = existingVersion.id;
-      } else {
-        versionId = ulid();
-        const snapshot = buildMenuVersionSnapshot(runtime.db, detail, ctx.visibleUserIds, nutCtx);
+        const { settings } = loadSettingsRow(runtime.db, ctx.familyId);
+        const detail = loadMenuDetailByDate(
+          runtime.db,
+          req.params.date,
+          settings,
+          ctx.familyId,
+          ctx.visibleUserIds,
+          nutCtx!
+        )!;
+        const versionId = ensureMenuVersion(runtime.db, ctx, detail, nutCtx!, now);
+        const token = crypto.randomBytes(32).toString("base64url");
+        const expiresAt = expires_in_hours
+          ? new Date(Date.parse(now) + expires_in_hours * 3600 * 1000).toISOString()
+          : null;
         runtime.db
-          .insert(menuVersions)
+          .insert(shares)
           .values({
-            id: versionId,
-            menuId: menuRow.id,
-            version: menuRow.currentVersion,
-            snapshot: JSON.stringify(snapshot),
+            token,
+            menuVersionId: versionId,
+            expiresAt,
             createdBy: ctx.member.id,
             createdAt: now
           })
           .run();
-      }
 
-      if (req.body.action === "rotate" && versions.length > 0) {
-        runtime.db
-          .update(shares)
-          .set({ revokedAt: now })
-          .where(
-            and(
-              inArray(
-                shares.menuVersionId,
-                versions.map((v) => v.id)
-              ),
-              isNull(shares.revokedAt)
-            )
-          )
-          .run();
-      }
-
-      const token = crypto.randomBytes(32).toString("base64url");
-      const expiresAt =
-        req.body.expires_in_hours !== undefined && req.body.expires_in_hours !== null
-          ? new Date(Date.now() + req.body.expires_in_hours * 3600 * 1000).toISOString()
-          : null;
-
-      runtime.db
-        .insert(shares)
-        .values({
-          token,
-          menuVersionId: versionId,
-          expiresAt,
-          revokedAt: null,
-          createdBy: ctx.member.id,
-          createdAt: now
-        })
-        .run();
-
-      return {
-        share: {
-          token,
-          menu_version: menuRow.currentVersion,
-          expires_at: expiresAt,
-          created_at: now
-        }
-      };
+        return {
+          share: {
+            token,
+            menu_version: menuRow.currentVersion,
+            expires_at: expiresAt,
+            created_at: now
+          }
+        };
+      }).immediate();
+      if (!result) return sendApiError(reply, 404, "NOT_FOUND", "Menu not found for date.");
+      return result;
     }
   );
 

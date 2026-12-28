@@ -59,8 +59,9 @@ Shared full-entity mutations require the `Timestamp` last read by the client in 
 `updated_at`:
 
 - Covered routes: `PUT /api/recipes/:id`, `PUT /api/capture/drafts/:id`, `PUT /api/menu/:date`,
-  `POST /api/menu/:date/pin`, `POST /api/menu/:date/swap`, `PUT /api/logs/:id`,
+  `POST /api/menu/:date/generate`, `POST /api/menu/:date/pin`, `POST /api/menu/:date/swap`, `PUT /api/logs/:id`,
   `PUT /api/settings`.
+- Menu PUT and generation without a revision are create-only. Menu DELETE takes `updated_at` in the query.
 - Inside a single SQLite `IMMEDIATE` transaction, if stored `updated_at !== body.updated_at`,
   the write aborts and returns `409` with the latest server entity in `current` so the UI can
   diff or reload without silent overwrite.
@@ -90,7 +91,6 @@ Every non-2xx JSON response conforms to `ApiError`:
 | `400` | `VALIDATION_ERROR` | Request failed Zod schema validation; `field` names dotted path |
 | `400` | `SEED_ALIAS_PROTECTED` | Attempted to delete a `food_aliases` row with `source = 'seed'` |
 | `400` | `SEED_RECIPE_PROTECTED` | Attempted to edit or delete a global seed recipe (`recipes.family_id IS NULL`) |
-| `400` | `BACKUP_INVALID` | Archive failed manifest, schema migration, photo SHA-256, or `foreign_key_check` verification |
 | `401` | `UNAUTHORIZED` | Missing, expired, or revoked Better Auth session |
 | `403` | `FAMILY_REQUIRED` | Authenticated user has not created or joined a family yet |
 | `403` | `FORBIDDEN` | Action restricted to the family `owner` |
@@ -100,7 +100,7 @@ Every non-2xx JSON response conforms to `ApiError`:
 | `409` | `ALREADY_IN_FAMILY` | Join or create attempted by a user who already belongs to a family |
 | `410` | `SHARE_EXPIRED` | Share link exists but `revoked_at IS NOT NULL` or `expires_at <= now` |
 | `410` | `INVITATION_EXPIRED` | Invitation token exists but `revoked_at IS NOT NULL` or `expires_at <= now` |
-| `413` | `PAYLOAD_TOO_LARGE` | Upload exceeded multipart photo limit or `500 MB` backup restore limit |
+| `413` | `PAYLOAD_TOO_LARGE` | Upload exceeded multipart photo limit |
 | `422` | `FETCH_BLOCKED` | Capture URL rejected by scheme, DNS/IP SSRF guard, or redirect hop limit |
 | `422` | `EXTRACTION_FAILED` | Model output yielded no usable dish name and no clarification questions |
 | `429` | `RATE_LIMITED` | Auth attempt or outbound capture rate limit exceeded |
@@ -140,7 +140,8 @@ Contract details:
 - `GET /api/recipes` query: `q?: string`, `dish_role?: DishRole`, `tag?: string`,
   `season?: Season`, `max_cook_minutes?: integer`, `favorite?: boolean`,
   `meal_eligible?: boolean`, `cursor?: string`, `limit?: 1..100` defaulting to `24`. Returns
-  `{ items: RecipeSummary[], next_cursor: string | null }`.
+  `{ items: RecipeSummary[], next_cursor: string | null }`. Summaries and details expose
+  `read_only` for seed recipes. Copy a seed into the family library before editing it.
 - `POST /api/recipes` & `PUT /api/recipes/:id`: requires `steps.length >= 1`, resolves each
   ingredient's `raw_name` through `canonical_foods` and `food_aliases` when `food_id` is
   omitted, replaces `recipe_photos` order from the submitted photo descriptors, and syncs
@@ -181,7 +182,9 @@ Contract details:
   where `web_sources` lists the fetched pages when grounded (empty when the recipes are the
   labeled AI-knowledge fallback generated after every fetch failed). Results stay previews
   until confirmed.
-- `POST /api/capture/extract` accepts JSON `{ url?: string, text?: string, source_url?: string, photos?: PhotoDescriptor[] }` where `photos` carries at most `5` descriptors returned by `POST /api/photos` (recipe-image upload pipeline). The server classifies the mix,
+- `POST /api/capture/extract` accepts optional `url`, `text`, `source_url` and up to five `photos`
+  from `POST /api/photos`. A resumed draft can send `prior` with its `preview` and `answers`.
+  The server classifies the mix,
   processes photos through `packages/images`, and returns
   `200 { extraction_id, preview: CapturePreview, questions: CaptureClarifyQuestion[] }` with
   at most `3` questions.
@@ -195,7 +198,10 @@ Contract details:
   knowledge (e.g. `steps`, `cook_minutes`); the UI badges them `AI 补全` and saving requires
   explicit confirmation of the preview. `source_raw` keeps the fetched JSON-LD or raw page
   payload beside completions.
-- `POST /api/capture/save` body: `{ request_id: string, draft_id?: string, recipe: RecipeCreateInput, alias_bindings?: Array<{ alias: string, food_id: string, unit_name?: string, grams_per_unit?: number, input_state?: IngredientState }>, ai_completed_fields?: string[] }`. In one transaction: upserts `alias_bindings` into `food_aliases` with `source = 'user'`, inserts the `recipes` row preserving `source_raw` and AI-completion provenance (when `ai_completed_fields` is non-empty, `source_raw` is stored as `{ source, ai_completed_fields }`), deletes consumed `draft_id` if provided, and records `log_batches`.
+- `POST /api/capture/save` accepts `request_id`, `recipe`, optional `alias_bindings` and `ai_completed_fields`.
+  Resumed drafts send `draft_id` and `draft_updated_at`. A changed or deleted draft returns `409 VERSION_CONFLICT`.
+  The transaction upserts user aliases, saves the recipe with source and AI provenance, consumes the draft
+  and records the request in `log_batches`. See [CaptureSaveInputSchema](../packages/domain/src/schemas/capture.ts).
 
 ### 4.4 Foods, aliases, and pantry
 
@@ -222,7 +228,7 @@ aliases containing `/`, spaces, or CJK punctuation route unambiguously.
 | `PUT` | `/api/menu/:date` | `member` | Edit `servings_scale` and/or slot assignments; checks `updated_at` → `409` |
 | `POST` | `/api/menu/:date/pin` | `member` | Pin menu and write immutable `menu_versions` snapshot; checks `updated_at` → `409` |
 | `POST` | `/api/menu/:date/swap` | `member` | Swap one dish in a slot with a named candidate or AI-picked replacement; checks `updated_at` → `409` |
-| `DELETE` | `/api/menu/:date` | `member` | Discard menu for `LocalDate` returning `204`; removes the plan and its slot dishes, keeps `menu_versions` history and shopping checks |
+| `DELETE` | `/api/menu/:date` | `member` | Requires `?updated_at=Timestamp`; `204` removes the menu, dishes, versions and shares. Shopping checks remain. |
 | `GET` | `/api/menu/:date/share` | `member` | Inspect active share link metadata for `:date` |
 | `PUT` | `/api/menu/:date/share` | `member` | Create, rotate, or revoke public share link |
 | `GET` | `/api/shares/:token` | `public` | Read frozen `MenuVersionSnapshot` for `/s/[token]` SSR and viewers |
@@ -234,8 +240,8 @@ Contract details:
   `{ mode: GenerateMode, slots?: MealSlot[], servings_scale?: number, use_up_food_ids?: string[], max_cook_minutes_override?: integer, updated_at?: Timestamp }`.
   - Runs hard filters across `settings.exclusions`, `settings.allergens`, `max_cook_minutes`, `avoid_days` over pinned `menus` and `meal_logs`, `use_up_food_ids` canonical food intersection, and meal-eligibility.
   - With eligible candidates, the AI composer picks the slot dishes from the pool and returns `200 { menu, unsatisfied_constraints, rationale }`; each dish carries an `ai` `RecommendationReason`. Unknown model ids are dropped; a requested slot left empty answers `502 LLM_UNAVAILABLE`. Without LLM configuration answers `503 LLM_NOT_CONFIGURED`.
-  - If hard filters yield zero candidates for requested slots, returns `200` with empty slot items and `unsatisfied_constraints[]` naming the blocking rules; never relaxes filters.
-  - Requires `updated_at` when a `menus` row already exists for `:date`; increments `current_version` if already `pinned`.
+  - An empty pool returns `422 VALIDATION_ERROR` with `field: "constraints"` and `unsatisfied_constraints[]`. The stored menu stays unchanged.
+  - Generating, editing or swapping on an existing menu increments `current_version` for both drafts and pinned menus.
 - `POST /api/menu/:date/swap` body:
   `{ slot: MealSlot, replace_recipe_id: string, mode?: GenerateMode, with_recipe_id?: string, updated_at: Timestamp }`. Replaces only the target dish, preserving sibling slots and storing updated `RecommendationReason[]`. Without `with_recipe_id` the model picks the replacement from the eligible pool (same `503`/`502` degradation); `422 VALIDATION_ERROR` when the pool is empty.
 - `PUT /api/menu/:date/share` body:
@@ -270,10 +276,11 @@ Contract details:
 
 - `POST /api/logs` body:
   `{ request_id: string, date: LocalDate, meal: LogMealSlot, member_id?: string, items: Array<{ name: string, recipe_id?: string | null, servings_eaten?: number, rating?: 1..5 | null, note?: string | null }> }` requiring `items.length >= 1`.
-  - When `recipe_id` is provided, computes `NutritionEstimate` at submission time, scales by `servings_eaten / recipe.servings`, and freezes `nutrition_snapshot`.
+  - Linked logs freeze per-serving nutrition scaled by `servings_eaten`, the dish role and food-group grams in `nutrition_snapshot`.
   - When `recipe_id` is omitted or `null`, stores `nutrition_snapshot = null`.
 - `PUT /api/logs/:id`: changing `servings_eaten` scales the existing frozen `nutrition_snapshot` proportionally without re-reading current `recipes` ingredients, preserving historical snapshot isolation.
-- `GET /api/review` query: `days?: 1..90` defaulting to `14`, `end_date?: LocalDate` defaulting to today in `settings.timezone`. Returns `{ start_date, end_date, daily_totals: DailyReviewPoint[], pagoda_coverage: PagodaCoverageSummary[], dish_role_counts: Record<DishRole, integer>, unique_dishes_count: integer, uncosted_logs_count: integer, top_dishes: TopDishStat[], rating_trend: RatingTrendPoint[] }`.
+- `GET /api/review` defaults to 14 days ending today in `settings.timezone`. See `ReviewResponseSchema` in `packages/domain/src/schemas/log.ts`.
+  Missing snapshot data contributes to `missing_dish_role_logs_count` and `missing_pagoda_logs_count`, not to group totals.
 
 ### 4.8 Nutrition estimation
 
@@ -310,19 +317,20 @@ Contract details:
   `{ message: string, context_date?: LocalDate, join_point?: 'chat' | 'capture' | 'plan' | 'swap' | 'log' | 'review' }` where `message` is `1..4000` characters.
   - Server orchestrator builds bounded context: active `memories` iff `settings.memory_enabled === true`, 14-day review digest, `pantry`, hemisphere `Season`, cached Open-Meteo weather, and `<= 20` post-hard-filter candidate recipes with `NutritionEstimate`. Prior chat transcripts and credentials are never sent.
   - Outbound LLM call uses a plain `fetch` with a `40 s` total timeout; a gateway rejecting `response_format` is retried once without it. Invalid recipe IDs, invalid meal slots, and memory items whose `evidence_quote` is not a verbatim substring of `message` are dropped server-side.
-  - Returns `200 { reply: string, proposals: AssistantProposalSet, dropped_proposals_count: integer }`. Returns `503 LLM_NOT_CONFIGURED` when the OpenAI-compatible endpoint is not configured, and `502 LLM_UNAVAILABLE` when the model call fails. Zero database writes occur inside `/api/assistant/chat`; user confirmation invokes `/api/menu/:date`, `/api/capture/save`, `/api/logs`, or `/api/memories`.
+  - `context_date` defaults to today in `settings.timezone`. The response includes `reply`, `proposals` and `dropped_proposals_count`.
+    For a proposed edit to an existing menu, pass the returned `menu_updated_at` as `updated_at` when confirming the draft.
+  - Chat does not write data. An unconfigured model returns `503 LLM_NOT_CONFIGURED`; a failed call returns `502 LLM_UNAVAILABLE`.
 
 ### 4.11 Backup and restore
 
 | Method | Path | Scope | Summary |
 | --- | --- | --- | --- |
 | `POST` | `/api/backup/export` | `member` | Stream portable versioned archive as `.tar.zst` or `.zip` |
-| `POST` | `/api/backup/restore` | `member` | Stream, stage, verify, and atomically swap archive up to `500 MB` |
 
 Contract details:
 
 - `POST /api/backup/export` query: `format?: 'tar.zst' | 'zip'` defaulting to `'tar.zst'`. Reads SQLite via a consistent snapshot transaction, bundles `manifest.json` matching `BackupManifest`, table JSON dumps, and `data/photos/`, and streams with `Content-Disposition: attachment; filename="menutoday-YYYYMMDD-HHmmss.tar.zst"`.
-- `POST /api/backup/restore`: accepts `multipart/form-data` or `application/octet-stream` capped at `500 MB`, returning `413 PAYLOAD_TOO_LARGE` above limit. Extracts into an isolated staging directory enforcing entry count, `1.5 GB` uncompressed byte ceiling, and canonical path containment rejecting `..`, absolute paths, and symlinks; validates `BackupManifest`; runs pending Drizzle migrations on a temporary SQLite database; verifies every photo's SHA-256 and `PRAGMA foreign_key_check`; takes a pre-restore hot snapshot under `data/backups/`; atomically replaces the live database and `data/photos/`; clears `sessions` so clients re-authenticate cleanly; and returns `200 { restored_tables: Record<string, integer>, restored_photos: integer }`.
+- Restore is offline only. See [backup and restore](Architecture.md#10-deployment-and-operations) for the CLI procedure.
 
 ### 4.12 Families and membership
 

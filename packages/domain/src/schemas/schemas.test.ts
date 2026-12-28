@@ -2,12 +2,20 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SETTINGS,
   DishRoleSchema,
+  getHouseholdDate,
   NutritionEstimateSchema,
   RecipeCreateInputSchema,
   SettingsPayloadSchema
 } from "./index.js";
 
 describe("domain Zod v4 schemas", () => {
+  it("uses the household calendar day across midnight and daylight saving changes", () => {
+    const instant = new Date("2026-12-31T16:00:00Z");
+    expect(getHouseholdDate("Asia/Shanghai", instant)).toBe("2027-01-01");
+    expect(getHouseholdDate("America/Los_Angeles", instant)).toBe("2026-12-31");
+    expect(getHouseholdDate("America/Los_Angeles", new Date("2026-07-01T07:00:00Z"))).toBe("2026-07-01");
+  });
+
   it("validates default settings and rejects invalid IANA timezones", () => {
     expect(DEFAULT_SETTINGS.timezone).toBe("Asia/Shanghai");
     expect(DEFAULT_SETTINGS.avoid_days).toBe(14);

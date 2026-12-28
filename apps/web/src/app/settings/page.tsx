@@ -1,30 +1,36 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  deleteApiFoodsAliases,
-  deleteApiFamiliesInvitationsById,
-  deleteApiFamiliesMe,
-  deleteApiMemoriesById,
-  deleteApiPantryById,
+  deleteApiFoodsAliasesMutation,
+  deleteApiFamiliesInvitationsByIdMutation,
+  deleteApiFamiliesMeMutation,
+  deleteApiMemoriesByIdMutation,
+  deleteApiPantryByIdMutation,
   downloadBackupArchive,
-  getApiFamiliesInvitations,
-  getApiFamiliesMe,
-  getApiFoods,
-  getApiFoodsAliases,
-  getApiMemories,
-  getApiPantry,
-  getApiSettings,
-  patchApiMemoriesById,
-  postApiFamiliesInvitations,
-  postApiFoodsAliases,
-  postApiPantry,
-  putApiFamiliesMe,
-  putApiSettings,
-  uploadBackupRestore
+  getApiFamiliesInvitationsOptions,
+  getApiFamiliesInvitationsQueryKey,
+  getApiFamiliesMeOptions,
+  getApiFamiliesMeQueryKey,
+  getApiFoodsOptions,
+  getApiFoodsAliasesOptions,
+  getApiFoodsAliasesQueryKey,
+  getApiMemoriesOptions,
+  getApiMemoriesQueryKey,
+  getApiPantryOptions,
+  getApiPantryQueryKey,
+  getApiSettingsOptions,
+  getApiSettingsQueryKey,
+  patchApiMemoriesByIdMutation,
+  postApiFamiliesInvitationsMutation,
+  postApiFoodsAliasesMutation,
+  postApiPantryMutation,
+  putApiFamiliesMeMutation,
+  putApiMembersMeMutation,
+  putApiSettingsMutation
 } from "@menu-today/api-client";
-import type { AllergenGroup, AvatarStyle } from "@menu-today/domain/schemas";
+import { DEFAULT_SETTINGS, LocationSchema, type AllergenGroup, type SettingsPayload } from "@menu-today/domain/schemas";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { BackLink } from "@/components/back-link";
@@ -34,53 +40,45 @@ import {
   randomAvatarChoices
 } from "@/components/member-avatar";
 import { useAuth } from "@/components/providers";
-import { putApiMembersMe } from "@menu-today/api-client";
 import { Check, Dices, Pencil, X } from "lucide-react";
 import { useConfirmDialog } from "@/components/confirm-dialog";
 import { useTranslations } from "next-intl";
 
 const ALL_ALLERGENS: AllergenGroup[] = ["seafood", "nuts", "dairy", "soy", "egg"];
 
+function preferenceFields({ location, ...settings }: SettingsPayload) {
+  return {
+    ...settings,
+    city: location?.label ?? "",
+    latitude: location?.latitude.toString() ?? "",
+    longitude: location?.longitude.toString() ?? ""
+  };
+}
+
+type Preferences = ReturnType<typeof preferenceFields>;
+
 export default function SettingsPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const t = useTranslations();
+  const loadError = <p role="alert" className="text-sm text-error">{t("common.load_failed")}</p>;
+  const saveError = <p role="alert" className="text-sm text-error">{t("common.save_failed_sentence")}</p>;
 
   const setAvatar = useMutation({
-    mutationFn: async (choice: { avatar_style: AvatarStyle; avatar_seed: string }) => {
-      const res = await putApiMembersMe({ body: choice });
-      if (res.error) throw res.error;
-      return res.data;
-    },
+    ...putApiMembersMeMutation(),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["settings"] });
+      void queryClient.invalidateQueries({ queryKey: getApiSettingsQueryKey() });
+      void queryClient.invalidateQueries({ queryKey: getApiFamiliesMeQueryKey() });
     }
   });
 
-  const settingsQuery = useQuery({
-    queryKey: ["settings"],
-    queryFn: async () => {
-      const res = await getApiSettings();
-      return res.data ?? null;
-    }
-  });
-
-  const familyQuery = useQuery({
-    queryKey: ["family"],
-    queryFn: async () => {
-      const res = await getApiFamiliesMe();
-      return res.data ?? null;
-    }
-  });
+  const settingsQuery = useQuery(getApiSettingsOptions());
+  const familyQuery = useQuery(getApiFamiliesMeOptions());
   const family = familyQuery.data?.family ?? null;
 
   const invitationsQuery = useQuery({
-    queryKey: ["family-invitations"],
-    enabled: Boolean(family),
-    queryFn: async () => {
-      const res = await getApiFamiliesInvitations();
-      return res.data?.invitations ?? [];
-    }
+    ...getApiFamiliesInvitationsOptions(),
+    enabled: Boolean(family)
   });
 
   const [familyNameDraft, setFamilyNameDraft] = useState("");
@@ -95,59 +93,36 @@ export default function SettingsPage() {
     setPageOrigin(window.location.origin);
   }, []);
 
+  const renameFamily = useMutation({
+    ...putApiFamiliesMeMutation(),
+    onSuccess: (data) => {
+      setEditingFamilyName(false);
+      queryClient.setQueryData(getApiFamiliesMeQueryKey(), data);
+    }
+  });
   const canRenameFamily =
+    !renameFamily.isPending &&
     family !== null &&
     familyNameDraft.trim().length > 0 &&
     familyNameDraft.trim() !== family.name;
+  const submitFamilyName = () => renameFamily.mutate({ body: { name: familyNameDraft.trim() } });
 
-  const renameFamily = useMutation({
-    mutationFn: async () => {
-      const res = await putApiFamiliesMe({ body: { name: familyNameDraft.trim() } });
-      if (res.error) throw res.error;
-      return res.data;
-    },
-    onSuccess: () => {
-      setEditingFamilyName(false);
-      void queryClient.invalidateQueries({ queryKey: ["family"] });
-    }
-  });
-
+  const refreshInvitations = () => queryClient.invalidateQueries({ queryKey: getApiFamiliesInvitationsQueryKey() });
   const createInvitation = useMutation({
-    mutationFn: async (expiresInHours: number | null) => {
-      const res = await postApiFamiliesInvitations({
-        body: { expires_in_hours: expiresInHours }
-      });
-      if (res.error) throw res.error;
-      return res.data;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["family-invitations"] });
-    }
+    ...postApiFamiliesInvitationsMutation(),
+    onSuccess: refreshInvitations
   });
 
   const revokeInvitation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await deleteApiFamiliesInvitationsById({ path: { id } });
-      if (res.error) throw res.error;
-      return res.data;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["family-invitations"] });
-    }
+    ...deleteApiFamiliesInvitationsByIdMutation(),
+    onSuccess: refreshInvitations
   });
 
   const exitFamily = useMutation({
-    mutationFn: async () => {
-      const res = await deleteApiFamiliesMe();
-      if (res.error) throw res.error;
-      return res.data;
-    },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: ["family"] });
-      void queryClient.invalidateQueries({ queryKey: ["settings"] });
-      if (data?.family_deleted) {
-        window.location.href = "/onboarding";
-      }
+    ...deleteApiFamiliesMeMutation(),
+    onSuccess: () => {
+      queryClient.clear();
+      window.location.replace("/onboarding");
     }
   });
 
@@ -170,51 +145,25 @@ export default function SettingsPage() {
 
   const me = settingsQuery.data?.members.find((m) => m.id === user?.id) ?? null;
 
-  const pantryQuery = useQuery({
-    queryKey: ["pantry"],
-    queryFn: async () => {
-      const res = await getApiPantry();
-      return res.data?.items ?? [];
-    }
-  });
+  const pantryQuery = useQuery(getApiPantryOptions());
+  const foodsQuery = useQuery(getApiFoodsOptions({ query: { limit: 200 } }));
+  const aliasesQuery = useQuery(getApiFoodsAliasesOptions({ query: { source: "user" } }));
+  const memoriesQuery = useQuery(getApiMemoriesOptions());
 
-  const foodsQuery = useQuery({
-    queryKey: ["foods"],
-    queryFn: async () => {
-      const res = await getApiFoods({ query: { limit: 200 } });
-      return res.data?.items ?? [];
-    }
+  const [draft, setDraft] = useState<{ original: Preferences; fields: Preferences; revision: string } | null>(null);
+  const latest = preferenceFields(settingsQuery.data?.settings ?? DEFAULT_SETTINGS);
+  const fields = draft?.fields ?? latest;
+  const { city, latitude, longitude, ...preferences } = fields;
+  const { allergens, exclusions } = preferences;
+  const hasLocation = Boolean(city.trim() || latitude || longitude);
+  const location = LocationSchema.safeParse({
+    label: city,
+    latitude: latitude === "" ? undefined : Number(latitude),
+    longitude: longitude === "" ? undefined : Number(longitude)
   });
-
-  const aliasesQuery = useQuery({
-    queryKey: ["aliases"],
-    queryFn: async () => {
-      const res = await getApiFoodsAliases({ query: { source: "user" } });
-      return res.data?.items ?? [];
-    }
-  });
-
-  const memoriesQuery = useQuery({
-    queryKey: ["memories"],
-    queryFn: async () => {
-      const res = await getApiMemories();
-      return res.data?.items ?? [];
-    }
-  });
-
-  const [allergens, setAllergens] = useState<AllergenGroup[]>([]);
-  const [exclusions, setExclusions] = useState<string[]>([]);
+  const invalidLocation = hasLocation && !location.success;
+  const locationErrors = hasLocation ? location.error?.issues.map((issue) => issue.path[0]) : undefined;
   const [exclusionPick, setExclusionPick] = useState("");
-  const [maxCook, setMaxCook] = useState<number>(45);
-  const [avoidDays, setAvoidDays] = useState<number>(14);
-  const [kcalTarget, setKcalTarget] = useState<number>(2000);
-  const [adultFactor, setAdultFactor] = useState<number>(1.0);
-  const [timezone, setTimezone] = useState<string>("Asia/Shanghai");
-  const [locName, setLocName] = useState<string>("");
-  const [locLat, setLocLat] = useState<string>("");
-  const [locLon, setLocLon] = useState<string>("");
-  const [memoryEnabled, setMemoryEnabled] = useState<boolean>(false);
-  const [settingsConflict, setSettingsConflict] = useState<string | null>(null);
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
   const [avatarBatch, setAvatarBatch] = useState(AVATAR_CHOICES);
 
@@ -226,96 +175,81 @@ export default function SettingsPage() {
   const [backupBusy, setBackupBusy] = useState(false);
   const { ask, confirmDialog } = useConfirmDialog();
 
-  useEffect(() => {
-    const s = settingsQuery.data?.settings;
-    if (!s) return;
-    setAllergens(s.allergens);
-    setExclusions(s.exclusions);
-    setMaxCook(s.max_cook_minutes ?? 45);
-    setAvoidDays(s.avoid_days);
-    setKcalTarget(s.kcal_target);
-    setAdultFactor(s.adult_equivalent_factor);
-    setTimezone(s.timezone);
-    setLocName(s.location?.label ?? "");
-    setLocLat(s.location ? String(s.location.latitude) : "");
-    setLocLon(s.location ? String(s.location.longitude) : "");
-    setMemoryEnabled(s.memory_enabled);
-  }, [settingsQuery.data]);
-
   const saveSettings = useMutation({
-    mutationFn: async () => {
-      setSettingsConflict(null);
-      const current = settingsQuery.data;
-      if (!current) return;
-      const latNum = Number(locLat);
-      const lonNum = Number(locLon);
-      const location =
-        locName.trim() && Number.isFinite(latNum) && Number.isFinite(lonNum)
-          ? { label: locName.trim(), latitude: latNum, longitude: lonNum }
-          : null;
-
-      const res = await putApiSettings({
-        body: {
-          ...current.settings,
-          exclusions,
-          allergens,
-          max_cook_minutes: maxCook,
-          avoid_days: avoidDays,
-          kcal_target: kcalTarget,
-          adult_equivalent_factor: adultFactor,
-          timezone,
-          location,
-          memory_enabled: memoryEnabled,
-          updated_at: current.updated_at
-        }
-      });
-      if (res.response?.status === 409) {
-        setSettingsConflict(t("settings.conflict"));
-      }
+    ...putApiSettingsMutation(),
+    onSuccess: (data) => {
+      queryClient.setQueryData(getApiSettingsQueryKey(), data);
+      setDraft(null);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["settings"] });
+    onError: (error) => {
+      if (error.code === "VERSION_CONFLICT") void settingsQuery.refetch();
     }
   });
 
+  const changedOnServer = draft !== null && draft.revision !== settingsQuery.data?.updated_at;
+  const conflict = changedOnServer || (draft !== null && saveSettings.error?.code === "VERSION_CONFLICT");
+  const edit = (change: Partial<Preferences>) => {
+    if (!settingsQuery.data) return;
+    const original = draft?.original ?? latest;
+    const next = { ...fields, ...change };
+    const revision = draft?.revision ?? settingsQuery.data.updated_at;
+    if (JSON.stringify(next) === JSON.stringify(original)) {
+      setDraft(null);
+      saveSettings.reset();
+    } else {
+      setDraft({ original, fields: next, revision });
+    }
+  };
+
+  const submitSettings = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!draft || invalidLocation || conflict || saveSettings.isPending) return;
+    saveSettings.mutate({
+      body: {
+        ...preferences,
+        location: location.success ? location.data : null,
+        updated_at: draft.revision
+      }
+    });
+  };
+
+  const refreshPantry = () => queryClient.invalidateQueries({ queryKey: getApiPantryQueryKey() });
   const addPantry = useMutation({
-    mutationFn: async () => {
-      if (!pantryName.trim()) return;
-      await postApiPantry({
-        body: {
-          name: pantryName.trim(),
-          food_id: pantryFoodId || null
-        }
-      });
-    },
+    ...postApiPantryMutation(),
     onSuccess: () => {
       setPantryName("");
       setPantryFoodId("");
-      void queryClient.invalidateQueries({ queryKey: ["pantry"] });
+      return refreshPantry();
     }
   });
+  const deletePantry = useMutation({ ...deleteApiPantryByIdMutation(), onSuccess: refreshPantry });
 
+  const refreshAliases = () => queryClient.invalidateQueries({ queryKey: getApiFoodsAliasesQueryKey() });
   const addAlias = useMutation({
-    mutationFn: async () => {
-      if (!aliasText.trim() || !aliasFoodId) return;
-      await postApiFoodsAliases({
-        body: {
-          alias: aliasText.trim(),
-          food_id: aliasFoodId
-        }
-      });
-    },
+    ...postApiFoodsAliasesMutation(),
     onSuccess: () => {
       setAliasText("");
-      void queryClient.invalidateQueries({ queryKey: ["aliases"] });
+      return refreshAliases();
     }
   });
+  const deleteAlias = useMutation({ ...deleteApiFoodsAliasesMutation(), onSuccess: refreshAliases });
+
+  const refreshMemories = () => queryClient.invalidateQueries({ queryKey: getApiMemoriesQueryKey() });
+  const toggleMemory = useMutation({ ...patchApiMemoriesByIdMutation(), onSuccess: refreshMemories });
+  const deleteMemory = useMutation({ ...deleteApiMemoriesByIdMutation(), onSuccess: refreshMemories });
 
   const handleExport = async (format: "tar.zst" | "zip") => {
     setBackupBusy(true);
     setBackupNotice(null);
-    const res = await downloadBackupArchive(format);
-    setBackupBusy(false);
+    let res;
+    try {
+      res = await downloadBackupArchive(format);
+    } catch {
+      setBackupNotice(t("settings.export_failed"));
+      return;
+    } finally {
+      setBackupBusy(false);
+    }
     if (!res.ok || !res.blob) {
       setBackupNotice(res.error ?? t("settings.export_failed"));
       return;
@@ -329,61 +263,64 @@ export default function SettingsPage() {
     setBackupNotice(t("settings.exported", { name: res.filename ?? "" }));
   };
 
-  const handleRestoreFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const confirmed = await ask({
-      eyebrow: t("settings.restore_eyebrow"),
-      title: t("settings.restore_title"),
-      message: t("settings.restore_message"),
-      confirmLabel: t("settings.restore_confirm"),
-      destructive: true
-    });
-    if (!confirmed) {
-      return;
-    }
-    setBackupBusy(true);
-    setBackupNotice(null);
-    const res = await uploadBackupRestore(file);
-    setBackupBusy(false);
-    if (!res.ok || !res.data) {
-      setBackupNotice(res.error ?? t("settings.restore_failed"));
-      return;
-    }
-    setBackupNotice(
-      t("settings.restored", {
-        recipes: res.data.restored_tables.recipes ?? 0,
-        photos: res.data.restored_photos
-      })
-    );
-  };
-
-  const foodNameById = new Map((foodsQuery.data ?? []).map((f) => [f.id, f.name]));
+  const foods = foodsQuery.data?.items ?? [];
+  const foodNameById = new Map(foods.map((f) => [f.id, f.name]));
+  const describe = (p: Preferences) => [
+    [t("settings.allergens"), p.allergens.map((a) => t(`allergen.${a}`)).join(t("common.list_separator"))],
+    [t("settings.avoid_foods"), p.exclusions.map((id) => foodNameById.get(id) ?? id).join(t("common.list_separator"))],
+    [t("settings.max_cook"), p.max_cook_minutes?.toString()],
+    [t("settings.avoid_days"), String(p.avoid_days)],
+    [t("settings.kcal_target"), String(p.kcal_target)],
+    [t("settings.adult_factor"), String(p.adult_equivalent_factor)],
+    [t("settings.timezone"), p.timezone],
+    [t("settings.memory_toggle"), p.memory_enabled ? t("settings.enabled") : t("settings.disabled")],
+    [t("settings.city"), p.city],
+    [t("settings.latitude"), p.latitude],
+    [t("settings.longitude"), p.longitude]
+  ];
+  const saved = changedOnServer ? describe(latest) : [];
+  const confirmDelete = (title: string, message: string) =>
+    ask({ title, message, confirmLabel: t("common.delete"), destructive: true });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 wrap-anywhere [&>.card:target]:border-primary [&>.card]:p-4 sm:[&>.card]:p-6">
       <div>
         <BackLink href="/" label={t("nav.home")} />
         <h1 className="text-3xl font-bold tracking-tight">{t("settings.title")}</h1>
       </div>
 
-      <section className="card card-border bg-card p-6 space-y-4">
+      <nav aria-label={t("settings.sections")} className="flex flex-wrap gap-2">
+        {(["appearance", "preferences", "pantry", "aliases", "memories", "backup", "family"] as const).map((section) => (
+          <a key={section} href={`#${section}`} className="btn btn-sm btn-outline rounded-full">
+            {t(`settings.jump_${section}`)}
+          </a>
+        ))}
+      </nav>
+
+      <section id="appearance" tabIndex={-1} className="card card-border bg-card space-y-4">
         <h2 className="font-bold text-lg">{t("settings.appearance")}</h2>
-        <label className="fieldset">
-          <span className="fieldset-legend">{t("settings.theme_label")}</span>
+        <fieldset className="fieldset min-w-0">
+          <legend className="fieldset-legend">{t("settings.theme_label")}</legend>
           <ThemeSwitcher />
-        </label>
-        <label className="fieldset">
-          <span className="fieldset-legend">{t("common.language")}</span>
+        </fieldset>
+        <fieldset className="fieldset">
+          <legend className="fieldset-legend">{t("common.language")}</legend>
           <LanguageSwitcher className="justify-start" />
-        </label>
+        </fieldset>
       </section>
 
-      <section className="card card-border bg-card p-6 space-y-5">
-        <h2 className="font-bold text-lg">{t("settings.section_prefs")}</h2>
-
-        <div className="space-y-2">
-          <p className="text-xs opacity-70">{t("settings.allergens")}</p>
+      <form
+        id="preferences"
+        tabIndex={-1}
+        aria-labelledby="preferences-title"
+        inert={saveSettings.isPending}
+        onSubmit={submitSettings}
+        className="card card-border bg-card space-y-5"
+      >
+        <h2 id="preferences-title" className="font-bold text-lg">{t("settings.section_prefs")}</h2>
+        {(settingsQuery.isError || foodsQuery.isError) && loadError}
+        <fieldset className="min-w-0 space-y-2">
+          <legend className="text-xs opacity-70">{t("settings.allergens")}</legend>
           <div className="flex flex-wrap gap-2">
             {ALL_ALLERGENS.map((a) => {
               const active = allergens.includes(a);
@@ -391,32 +328,31 @@ export default function SettingsPage() {
                 <button
                   key={a}
                   type="button"
-                  onClick={() =>
-                    setAllergens((prev) =>
-                      active ? prev.filter((x) => x !== a) : [...prev, a]
-                    )
-                  }
+                  aria-pressed={active}
+                  onClick={() => edit({ allergens: active ? allergens.filter((x) => x !== a) : [...allergens, a] })}
                   className={`btn btn-xs rounded-full ${
                     active ? "btn-primary" : "btn-outline"
                   }`}
                 >
                   {t(`allergen.${a}`)}
+                  {active && <Check className="size-4" aria-hidden />}
                 </button>
               );
             })}
           </div>
-        </div>
+        </fieldset>
 
         <div className="space-y-2">
-          <p className="text-xs opacity-70">{t("settings.avoid_foods")}</p>
+          <label htmlFor="avoid-food" className="text-xs opacity-70">{t("settings.avoid_foods")}</label>
           <div className="flex flex-wrap gap-2">
             <select
+              id="avoid-food"
               value={exclusionPick}
               onChange={(e) => setExclusionPick(e.target.value)}
-              className="select select-sm"
+              className="select select-sm w-full min-w-0 sm:w-80"
             >
               <option value="">{t("settings.avoid_pick_placeholder")}</option>
-              {(foodsQuery.data ?? []).map((f) => (
+              {foods.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name}
                 </option>
@@ -424,11 +360,10 @@ export default function SettingsPage() {
             </select>
             <button
               type="button"
+              disabled={!exclusionPick || exclusions.includes(exclusionPick)}
               onClick={() => {
-                if (exclusionPick && !exclusions.includes(exclusionPick)) {
-                  setExclusions((prev) => [...prev, exclusionPick]);
-                  setExclusionPick("");
-                }
+                edit({ exclusions: [...exclusions, exclusionPick] });
+                setExclusionPick("");
               }}
               className="btn btn-sm btn-outline rounded-full"
             >
@@ -437,11 +372,13 @@ export default function SettingsPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {exclusions.map((id) => (
-              <span key={id} className="badge badge-outline gap-2 py-3 px-3">
+              <span key={id} className="badge badge-outline h-auto max-w-full pl-3 pr-0">
                 {foodNameById.get(id) ?? id}
                 <button
                   type="button"
-                  onClick={() => setExclusions((prev) => prev.filter((x) => x !== id))}
+                  aria-label={t("settings.remove", { name: foodNameById.get(id) ?? id })}
+                  className="btn btn-ghost btn-xs btn-circle shrink-0"
+                  onClick={() => edit({ exclusions: exclusions.filter((x) => x !== id) })}
                 >
                   ×
                 </button>
@@ -455,10 +392,10 @@ export default function SettingsPage() {
             <span className="fieldset-legend">{t("settings.max_cook")}</span>
             <input
               type="number"
-              min={5}
+              min={1}
               max={360}
-              value={maxCook}
-              onChange={(e) => setMaxCook(Number(e.target.value))}
+              value={fields.max_cook_minutes ?? ""}
+              onChange={(e) => edit({ max_cook_minutes: e.target.value === "" ? null : Number(e.target.value) })}
               className="input w-full"
             />
           </label>
@@ -468,8 +405,8 @@ export default function SettingsPage() {
               type="number"
               min={0}
               max={60}
-              value={avoidDays}
-              onChange={(e) => setAvoidDays(Number(e.target.value))}
+              value={fields.avoid_days}
+              onChange={(e) => edit({ avoid_days: Number(e.target.value) })}
               className="input w-full"
             />
           </label>
@@ -479,8 +416,8 @@ export default function SettingsPage() {
               type="number"
               min={800}
               max={15000}
-              value={kcalTarget}
-              onChange={(e) => setKcalTarget(Number(e.target.value))}
+              value={fields.kcal_target}
+              onChange={(e) => edit({ kcal_target: Number(e.target.value) })}
               className="input w-full"
             />
           </label>
@@ -490,9 +427,9 @@ export default function SettingsPage() {
               type="number"
               min={0.5}
               max={10}
-              step={0.5}
-              value={adultFactor}
-              onChange={(e) => setAdultFactor(Number(e.target.value))}
+              step="any"
+              value={fields.adult_equivalent_factor}
+              onChange={(e) => edit({ adult_equivalent_factor: Number(e.target.value) })}
               className="input w-full"
             />
           </label>
@@ -500,18 +437,20 @@ export default function SettingsPage() {
             <span className="fieldset-legend">{t("settings.timezone")}</span>
             <input
               type="text"
-              value={timezone}
-              onChange={(e) => setTimezone(e.target.value)}
+              required
+              autoComplete="off"
+              value={fields.timezone}
+              onChange={(e) => edit({ timezone: e.target.value })}
               placeholder="Asia/Shanghai"
               className="input w-full"
             />
           </label>
-          <label className="label gap-3 self-end">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 self-end">
             <input
               type="checkbox"
-              className="toggle toggle-primary"
-              checked={memoryEnabled}
-              onChange={(e) => setMemoryEnabled(e.target.checked)}
+              className="toggle toggle-primary shrink-0"
+              checked={fields.memory_enabled}
+              onChange={(e) => edit({ memory_enabled: e.target.checked })}
             />
             <span className="text-sm">{t("settings.memory_toggle")}</span>
           </label>
@@ -522,8 +461,13 @@ export default function SettingsPage() {
             <span className="fieldset-legend">{t("settings.city")}</span>
             <input
               type="text"
-              value={locName}
-              onChange={(e) => setLocName(e.target.value)}
+              autoComplete="address-level2"
+              maxLength={120}
+              required={hasLocation}
+              aria-invalid={locationErrors?.includes("label")}
+              aria-describedby={invalidLocation ? "location-error" : undefined}
+              value={city}
+              onChange={(e) => edit({ city: e.target.value })}
               placeholder={t("settings.city_placeholder")}
               className="input w-full"
             />
@@ -532,9 +476,14 @@ export default function SettingsPage() {
             <span className="fieldset-legend">{t("settings.latitude")}</span>
             <input
               type="number"
-              step="0.01"
-              value={locLat}
-              onChange={(e) => setLocLat(e.target.value)}
+              step="any"
+              min={-90}
+              max={90}
+              required={hasLocation}
+              aria-invalid={locationErrors?.includes("latitude")}
+              aria-describedby={invalidLocation ? "location-error" : undefined}
+              value={latitude}
+              onChange={(e) => edit({ latitude: e.target.value })}
               placeholder="31.23"
               className="input w-full"
             />
@@ -543,89 +492,133 @@ export default function SettingsPage() {
             <span className="fieldset-legend">{t("settings.longitude")}</span>
             <input
               type="number"
-              step="0.01"
-              value={locLon}
-              onChange={(e) => setLocLon(e.target.value)}
+              step="any"
+              min={-180}
+              max={180}
+              required={hasLocation}
+              aria-invalid={locationErrors?.includes("longitude")}
+              aria-describedby={invalidLocation ? "location-error" : undefined}
+              value={longitude}
+              onChange={(e) => edit({ longitude: e.target.value })}
               placeholder="121.47"
               className="input w-full"
             />
           </label>
         </div>
 
-        {settingsConflict && (
-          <div className="alert alert-warning text-sm flex items-center justify-between">
-            <span>{settingsConflict}</span>
+        {invalidLocation && (
+          <p id="location-error" role="alert" className="text-sm text-error">{t("settings.location_error")}</p>
+        )}
+        {conflict ? (
+          <div role="alert" className="alert alert-warning flex flex-col items-start text-left text-sm">
+            <span>{t("settings.conflict")}</span>
+            {changedOnServer && (
+              <dl className="w-full space-y-2">
+                {describe(fields).map(([label, value], index) => {
+                  const current = saved[index][1];
+                  if (value === current) return null;
+                  return (
+                    <div key={label}>
+                      <dt className="font-bold">{label}</dt>
+                      <dd>{t("settings.draft", { value: value || "—" })}</dd>
+                      <dd>{t("settings.latest", { value: current || "—" })}</dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            )}
             <button
               type="button"
-              onClick={() => {
-                setSettingsConflict(null);
-                void settingsQuery.refetch();
+              disabled={settingsQuery.isFetching}
+              onClick={async () => {
+                const result = await settingsQuery.refetch();
+                if (result.isSuccess) {
+                  setDraft(null);
+                  saveSettings.reset();
+                }
               }}
               className="btn btn-xs btn-outline"
             >
               {t("settings.reload")}
             </button>
           </div>
-        )}
+        ) : draft && saveSettings.isError && saveError}
 
         <button
-          type="button"
-          disabled={saveSettings.isPending}
-          onClick={() => saveSettings.mutate()}
+          type="submit"
+          disabled={!draft || invalidLocation || conflict || saveSettings.isPending}
           className="btn btn-primary rounded-full"
         >
           {t("settings.save")}
         </button>
-      </section>
+      </form>
 
-      <section className="card card-border bg-card p-6 space-y-4">
+      <section id="pantry" tabIndex={-1} className="card card-border bg-card space-y-4">
         <h2 className="font-bold text-lg">{t("settings.pantry_title")}</h2>
-        <div className="flex flex-wrap gap-2">
-          <select
-            value={pantryFoodId}
-            onChange={(e) => {
-              setPantryFoodId(e.target.value);
-              const f = foodsQuery.data?.find((x) => x.id === e.target.value);
-              if (f) setPantryName(f.name);
-            }}
-            className="select select-sm"
-          >
-            <option value="">{t("settings.pantry_pick_placeholder")}</option>
-            {(foodsQuery.data ?? []).map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
-              </option>
-            ))}
-          </select>
-          <input
-            type="text"
-            value={pantryName}
-            onChange={(e) => setPantryName(e.target.value)}
-            placeholder={t("settings.pantry_food_placeholder")}
-            className="input input-sm"
-          />
+        {pantryQuery.isError && loadError}
+        {(addPantry.isError || deletePantry.isError) && saveError}
+        <form
+          className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_auto]"
+          onSubmit={(event) => {
+            event.preventDefault();
+            addPantry.mutate({ body: { name: pantryName.trim(), food_id: pantryFoodId || null } });
+          }}
+        >
+          <label className="fieldset min-w-0">
+            <span className="fieldset-legend">{t("settings.standard_food")}</span>
+            <select
+              value={pantryFoodId}
+              onChange={(e) => {
+                setPantryFoodId(e.target.value);
+                const f = foods.find((x) => x.id === e.target.value);
+                if (f) setPantryName(f.name);
+              }}
+              className="select select-sm w-full min-w-0"
+            >
+              <option value="">{t("settings.pantry_pick_placeholder")}</option>
+              {foods.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="fieldset min-w-0">
+            <span className="fieldset-legend">{t("settings.pantry_food_placeholder")}</span>
+            <input
+              type="text"
+              required
+              maxLength={120}
+              autoComplete="off"
+              value={pantryName}
+              onChange={(e) => setPantryName(e.target.value)}
+              placeholder={t("settings.pantry_food_placeholder")}
+              className="input input-sm w-full"
+            />
+          </label>
           <button
-            type="button"
-            onClick={() => addPantry.mutate()}
+            type="submit"
+            disabled={!pantryName.trim() || addPantry.isPending}
             className="btn btn-sm btn-primary rounded-full"
           >
             {t("common.add")}
           </button>
-        </div>
+        </form>
         <div className="flex flex-wrap gap-2">
-          {(pantryQuery.data ?? []).map((item) => (
+          {pantryQuery.data?.items.map((item) => (
             <span
               key={item.id}
-              className="badge badge-secondary gap-2 py-3 px-3"
+              className="badge badge-secondary h-auto max-w-full pl-3 pr-0"
             >
               {item.name}
               <button
                 type="button"
+                aria-label={t("settings.remove", { name: item.name })}
+                disabled={deletePantry.isPending}
                 onClick={async () => {
-                  await deleteApiPantryById({ path: { id: item.id } });
-                  void queryClient.invalidateQueries({ queryKey: ["pantry"] });
+                  if (await confirmDelete(t("settings.delete_pantry"), item.name)) deletePantry.mutate({ path: { id: item.id } });
                 }}
-                className="opacity-60 hover:opacity-100"
+                className="btn btn-ghost btn-xs btn-circle shrink-0"
               >
                 ×
               </button>
@@ -634,45 +627,65 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      <section className="card card-border bg-card p-6 space-y-4">
+      <section id="aliases" tabIndex={-1} className="card card-border bg-card space-y-4">
         <h2 className="font-bold text-lg">{t("settings.alias_title")}</h2>
-        <div className="flex flex-wrap gap-2">
-          <input
-            type="text"
-            value={aliasText}
-            onChange={(e) => setAliasText(e.target.value)}
-            placeholder={t("settings.alias_placeholder")}
-            className="input input-sm"
-          />
-          <select
-            value={aliasFoodId}
-            onChange={(e) => setAliasFoodId(e.target.value)}
-            className="select select-sm"
-          >
-            <option value="">{t("settings.alias_map_placeholder")}</option>
-            {(foodsQuery.data ?? []).map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
-              </option>
-            ))}
-          </select>
+        {aliasesQuery.isError && loadError}
+        {(addAlias.isError || deleteAlias.isError) && saveError}
+        <form
+          className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_auto]"
+          onSubmit={(event) => {
+            event.preventDefault();
+            addAlias.mutate({ body: { alias: aliasText.trim(), food_id: aliasFoodId } });
+          }}
+        >
+          <label className="fieldset min-w-0">
+            <span className="fieldset-legend">{t("settings.alias")}</span>
+            <input
+              type="text"
+              required
+              maxLength={120}
+              autoComplete="off"
+              value={aliasText}
+              onChange={(e) => setAliasText(e.target.value)}
+              placeholder={t("settings.alias_placeholder")}
+              className="input input-sm w-full"
+            />
+          </label>
+          <label className="fieldset min-w-0">
+            <span className="fieldset-legend">{t("settings.standard_food")}</span>
+            <select
+              required
+              value={aliasFoodId}
+              onChange={(e) => setAliasFoodId(e.target.value)}
+              className="select select-sm w-full min-w-0"
+            >
+              <option value="">{t("settings.alias_map_placeholder")}</option>
+              {foods.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
-            type="button"
-            onClick={() => addAlias.mutate()}
+            type="submit"
+            disabled={!aliasText.trim() || !aliasFoodId || addAlias.isPending}
             className="btn btn-sm btn-outline rounded-full"
           >
             {t("settings.bind_alias")}
           </button>
-        </div>
+        </form>
         <div className="flex flex-wrap gap-2">
-          {(aliasesQuery.data ?? []).map((a) => (
-            <span key={a.alias} className="badge badge-outline gap-2 py-3 px-3">
+          {aliasesQuery.data?.items.map((a) => (
+            <span key={a.alias} className="badge badge-outline h-auto max-w-full pl-3 pr-0">
               {a.alias} → {a.food_name ?? a.food_id}
               <button
                 type="button"
+                aria-label={t("settings.remove", { name: a.alias })}
+                className="btn btn-ghost btn-xs btn-circle shrink-0"
+                disabled={deleteAlias.isPending}
                 onClick={async () => {
-                  await deleteApiFoodsAliases({ query: { alias: a.alias } });
-                  void queryClient.invalidateQueries({ queryKey: ["aliases"] });
+                  if (await confirmDelete(t("settings.delete_alias"), a.alias)) deleteAlias.mutate({ query: { alias: a.alias } });
                 }}
               >
                 ×
@@ -682,36 +695,37 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      <section className="card card-border bg-card p-6 space-y-4">
+      <section id="memories" tabIndex={-1} className="card card-border bg-card space-y-4">
         <h2 className="font-bold text-lg">{t("settings.memories_title")}</h2>
-        {(memoriesQuery.data ?? []).length === 0 ? (
+        {memoriesQuery.isError && loadError}
+        {(toggleMemory.isError || deleteMemory.isError) && saveError}
+        {memoriesQuery.isSuccess && memoriesQuery.data.items.length === 0 ? (
           <p className="text-sm opacity-65">{t("settings.memories_empty")}</p>
         ) : (
           <ul className="divide-y divide-base-200">
-            {(memoriesQuery.data ?? []).map((mem) => (
-              <li key={mem.id} className="py-3 flex items-center justify-between gap-3">
-                <div className="space-y-0.5">
+            {memoriesQuery.data?.items.map((mem) => (
+              <li key={mem.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0 space-y-0.5">
                   <p className="text-sm font-medium">{mem.content}</p>
                   <p className="text-xs opacity-60">{t("settings.evidence", { q: mem.evidence_quote })}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <input
-                    type="checkbox"
-                    className="toggle toggle-xs toggle-primary"
-                    checked={mem.active}
-                    onChange={async (e) => {
-                      await patchApiMemoriesById({
-                        path: { id: mem.id },
-                        body: { active: e.target.checked }
-                      });
-                      void queryClient.invalidateQueries({ queryKey: ["memories"] });
-                    }}
-                  />
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2">
+                    <input
+                      type="checkbox"
+                      className="toggle toggle-sm toggle-primary"
+                      aria-label={t("settings.use_memory", { name: mem.content })}
+                      checked={mem.active}
+                      disabled={toggleMemory.isPending}
+                      onChange={(e) => toggleMemory.mutate({ path: { id: mem.id }, body: { active: e.target.checked } })}
+                    />
+                    {mem.active ? t("settings.enabled") : t("settings.disabled")}
+                  </label>
                   <button
                     type="button"
+                    disabled={deleteMemory.isPending}
                     onClick={async () => {
-                      await deleteApiMemoriesById({ path: { id: mem.id } });
-                      void queryClient.invalidateQueries({ queryKey: ["memories"] });
+                      if (await confirmDelete(t("settings.delete_memory"), mem.content)) deleteMemory.mutate({ path: { id: mem.id } });
                     }}
                     className="btn btn-xs btn-ghost text-error"
                   >
@@ -724,7 +738,7 @@ export default function SettingsPage() {
         )}
       </section>
 
-      <section className="card card-border bg-card p-6 space-y-4">
+      <section id="backup" tabIndex={-1} className="card card-border bg-card space-y-4">
         <h2 className="font-bold text-lg">{t("settings.backup_title")}</h2>
         <div className="flex flex-wrap items-center gap-3">
           <button
@@ -743,43 +757,43 @@ export default function SettingsPage() {
           >
             {t("settings.export_zip")}
           </button>
-          <label className="btn btn-sm btn-ghost rounded-full">
-            {t("settings.restore_upload")}
-            <input
-              type="file"
-              accept=".zst,.zip,.gz,.tgz"
-              onChange={handleRestoreFile}
-              className="hidden"
-            />
-          </label>
         </div>
-        {backupNotice && <p className="text-sm text-primary">{backupNotice}</p>}
+        <p className="text-sm">{t("settings.restore_offline")}</p>
+        {backupNotice && <p role="status" className="text-sm text-primary">{backupNotice}</p>}
       </section>
 
-      <section className="card card-border bg-card p-6 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1.5">
+      <section id="family" tabIndex={-1} className="card card-border bg-card space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 max-w-full space-y-1.5">
             <h2 className="font-bold text-lg">{t("settings.members_title")}</h2>
+            {familyQuery.isError && loadError}
+            {((editingFamilyName && renameFamily.isError) || exitFamily.isError) && saveError}
             {family ? (
               editingFamilyName && family.role === "owner" ? (
-                <div className="flex items-center gap-1.5">
+                <form
+                  className="flex flex-wrap items-center gap-1.5"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (canRenameFamily) submitFamilyName();
+                  }}
+                >
                   <input
                     type="text"
+                    aria-label={t("family.name_label")}
+                    autoComplete="off"
                     value={familyNameDraft}
                     onChange={(e) => setFamilyNameDraft(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter" && canRenameFamily) renameFamily.mutate();
-                      if (e.key === "Escape") setEditingFamilyName(false);
+                      if (e.key === "Escape" && !e.nativeEvent.isComposing) setEditingFamilyName(false);
                     }}
                     maxLength={60}
                     autoFocus
-                    className="input input-sm w-44 h-8"
+                    className="input input-sm w-full sm:w-44"
                   />
                   <button
-                    type="button"
+                    type="submit"
                     aria-label={t("family.rename")}
                     disabled={!canRenameFamily}
-                    onClick={() => renameFamily.mutate()}
                     className="btn btn-xs btn-primary btn-circle"
                   >
                     <Check className="w-3.5 h-3.5" />
@@ -792,10 +806,10 @@ export default function SettingsPage() {
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
-                </div>
+                </form>
               ) : (
                 <p className="text-sm opacity-70 flex items-center gap-1.5">
-                  <span className="truncate">{family.name}</span>
+                  <span>{family.name}</span>
                   {family.role === "owner" && (
                     <button
                       type="button"
@@ -811,13 +825,14 @@ export default function SettingsPage() {
                   )}
                 </p>
               )
-            ) : (
+            ) : familyQuery.isSuccess && (
               <p className="text-sm opacity-70">{t("family.none")}</p>
             )}
           </div>
           {family && (
             <button
               type="button"
+              disabled={exitFamily.isPending}
               onClick={async () => {
                 const confirmed = await ask({
                   eyebrow: t("family.exit"),
@@ -826,7 +841,7 @@ export default function SettingsPage() {
                   confirmLabel: t("family.exit"),
                   destructive: true
                 });
-                if (confirmed) exitFamily.mutate();
+                if (confirmed) exitFamily.mutate({});
               }}
               className="btn btn-sm btn-ghost text-error shrink-0"
             >
@@ -840,16 +855,16 @@ export default function SettingsPage() {
             const isMe = m.id === user?.id;
             return (
               <li key={m.id} className="space-y-2">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <MemberAvatar
                     memberId={m.id}
                     avatarStyle={m.avatar_style}
                     avatarSeed={m.avatar_seed}
                     className="h-9 w-9 shrink-0"
                   />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium leading-tight flex items-center gap-2">
-                      <span className="truncate">
+                  <div className="min-w-0 flex-1 basis-36">
+                    <p className="font-medium leading-tight flex flex-wrap items-center gap-2">
+                      <span>
                         {m.name}
                         {isMe && <span className="opacity-50"> · {t("family.you")}</span>}
                       </span>
@@ -861,11 +876,12 @@ export default function SettingsPage() {
                         {m.role === "owner" ? t("family.role_owner") : t("family.role_member")}
                       </span>
                     </p>
-                    <p className="text-xs opacity-60 truncate">{m.email}</p>
+                    <p className="text-xs opacity-60">{m.email}</p>
                   </div>
                   {isMe && (
                     <button
                       type="button"
+                      aria-expanded={avatarPickerOpen}
                       onClick={() => setAvatarPickerOpen((v) => !v)}
                       className="btn btn-xs btn-outline rounded-full shrink-0"
                     >
@@ -874,7 +890,7 @@ export default function SettingsPage() {
                   )}
                 </div>
                 {isMe && avatarPickerOpen && (
-                  <div className="space-y-2 pl-12">
+                  <div className="space-y-2 sm:pl-12">
                     <div className="flex flex-wrap items-center gap-2">
                       {avatarBatch.map((c) => {
                         const selected =
@@ -883,9 +899,10 @@ export default function SettingsPage() {
                           <button
                             key={`${c.style}-${c.seed}`}
                             type="button"
-                            onClick={() =>
-                              setAvatar.mutate({ avatar_style: c.style, avatar_seed: c.seed })
-                            }
+                            aria-label={t("login.avatar", { style: c.style })}
+                            aria-pressed={selected}
+                            disabled={setAvatar.isPending}
+                            onClick={() => setAvatar.mutate({ body: { avatar_style: c.style, avatar_seed: c.seed } })}
                             className={`rounded-full p-0.5 ${
                               selected ? "ring-2 ring-primary" : "opacity-75 hover:opacity-100"
                             }`}
@@ -925,7 +942,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 disabled={createInvitation.isPending}
-                onClick={() => createInvitation.mutate(null)}
+                onClick={() => createInvitation.mutate({ body: { expires_in_hours: null } })}
                 className="btn btn-sm btn-primary rounded-full"
               >
                 {t("family.invite_create")}
@@ -933,19 +950,21 @@ export default function SettingsPage() {
               <button
                 type="button"
                 disabled={createInvitation.isPending}
-                onClick={() => createInvitation.mutate(168)}
+                onClick={() => createInvitation.mutate({ body: { expires_in_hours: 168 } })}
                 className="btn btn-sm btn-outline rounded-full"
               >
                 {t("family.invite_create_7d")}
               </button>
             </div>
-            {(invitationsQuery.data ?? []).length === 0 ? (
+            {invitationsQuery.isError && loadError}
+            {(createInvitation.isError || revokeInvitation.isError) && saveError}
+            {invitationsQuery.isSuccess && invitationsQuery.data.invitations.length === 0 ? (
               <p className="text-sm opacity-65">{t("family.invite_empty")}</p>
             ) : (
               <ul className="text-sm space-y-1">
-                {(invitationsQuery.data ?? []).map((inv) => (
+                {invitationsQuery.data?.invitations.map((inv) => (
                   <li key={inv.id} className="flex items-center gap-2 flex-wrap">
-                    <code className="text-xs opacity-80 break-all">
+                    <code className="min-w-0 w-full text-xs opacity-80 break-all sm:flex-1">
                       {`${pageOrigin}/join/${inv.token}`}
                     </code>
                     <span className="badge badge-sm badge-success">
@@ -960,18 +979,29 @@ export default function SettingsPage() {
                     >
                       {t("family.invite_copy")}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => revokeInvitation.mutate(inv.id)}
-                      className="btn btn-xs btn-ghost text-error"
-                    >
-                      {t("family.invite_revoke")}
-                    </button>
+                    {(inv.created_by === user?.id || family.role === "owner") && (
+                      <button
+                        type="button"
+                        disabled={revokeInvitation.isPending}
+                        onClick={async () => {
+                          const confirmed = await ask({
+                            title: t("family.revoke_title"),
+                            message: t("family.revoke_message"),
+                            confirmLabel: t("family.invite_revoke"),
+                            destructive: true
+                          });
+                          if (confirmed) revokeInvitation.mutate({ path: { id: inv.id } });
+                        }}
+                        className="btn btn-xs btn-ghost text-error"
+                      >
+                        {t("family.invite_revoke")}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
-            {inviteNotice && <p className="text-xs text-primary">{inviteNotice}</p>}
+            {inviteNotice && <p role="status" className="text-xs text-primary">{inviteNotice}</p>}
           </div>
         )}
       </section>

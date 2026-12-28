@@ -10,7 +10,7 @@ so either side can be replaced without touching the other.
 | --- | --- | --- |
 | API server | Fastify 5 (`trustProxy: true`) | Fast, schema-first, first-party plugins for CORS, multipart, swagger; one Node process owns all data |
 | Frontend | Next.js (App Router) + TanStack Query | Client-side app calling the API; SSR reserved for public share pages (`/s/[token]`) that need OG tags |
-| Styling | Tailwind CSS v4 + DaisyUI 5 | CSS-first `@plugin "daisyui/theme"` tokens with `--depth: 0` flat editorial surfaces |
+| Styling | Tailwind CSS v4 + DaisyUI 5 | `apps/web/src/themes.ts` drives both the theme switcher and CSS generation via `app/theme-plugin.mjs` |
 | Language | TypeScript strict, everywhere | Single type system from DB rows to UI |
 | DB | SQLite (`better-sqlite3`) + Drizzle ORM | Family-scale data; WAL + FK + short transactions; `drizzle-kit` SQL migrations + FTS5 search |
 | Auth | Better Auth (Drizzle adapter, Fastify handler) | Email/password + httpOnly sessions; schema generated for Drizzle (`users`, `sessions`, `accounts`, `verifications`) |
@@ -85,7 +85,7 @@ restores `foreign_keys = ON` in `finally`, and asserts `PRAGMA foreign_key_check
 | `recipe_photos` | id, recipe_id FK, webp_path, thumb_path, sort | files under `data/photos/`, never DB blobs |
 | `menus` | id, family_id FK, date, status (`draft` \| `pinned`), current_version, servings_scale, updated_at | unique(`family_id`, `date`); supports guest scaling |
 | `meal_plans` | id, menu_id FK, slot, recipe_id FK, sort, servings_override nullable | unique(`menu_id`, `slot`, `recipe_id`) |
-| `menu_versions` | id, menu_id FK, version, snapshot JSON, created_at | unique(`menu_id`, `version`); immutable once shared |
+| `menu_versions` | id, menu_id FK, version, snapshot JSON, created_at | unique(`menu_id`, `version`); immutable from creation |
 | `shopping_checks` | family_id FK, date, food_key, checked, client_ts, updated_by | PK(`family_id`, `date`, `food_key`); monotonic `client_ts` toggle |
 | `meal_logs` | id, owner_user_id, member_id, name, recipe_id nullable FK, date, meal, servings_eaten, rating, note, nutrition_snapshot JSON | user-owned; recipe delete → `SET NULL`; snapshot survives |
 | `log_batches` | request_id PK, fingerprint, created_at | idempotent log & draft confirmation dedup |
@@ -119,7 +119,8 @@ GET/POST/PUT/DELETE  /api/capture/drafts[/:id]
 GET/POST/DELETE      /api/foods/aliases           user-learned ingredient & unit aliases
 GET                  /api/menu/:date              current menu + version metadata
 POST                 /api/menu/:date/generate     mode=smart|random|balanced
-PUT                  /api/menu/:date              scale servings / edit slots (checks updated_at → 409)
+PUT                  /api/menu/:date              create / scale servings / edit slots
+DELETE               /api/menu/:date              updated_at query parameter
 POST                 /api/menu/:date/pin|swap
 GET/PUT              /api/menu/:date/share        create/rotate/revoke link
 GET                  /api/shopping/:date          merged aisle list + pantry pre-check
@@ -131,7 +132,7 @@ GET/POST/PATCH/DEL   /api/memories[/:id]          inspect, confirm, toggle activ
 GET                  /api/nutrition/estimate?recipe_id=
 POST                 /api/assistant/chat          proposals as validated drafts
 GET                  /api/assistant/status        active mode, no credentials
-POST                 /api/backup/export|restore   streaming archive (restore <= 500 MB)
+POST                 /api/backup/export           stream a portable archive
 ALL                  /api/auth/*                  Better Auth handler (isolated from JSON parser)
 GET                  /api/health
 ```
@@ -145,6 +146,13 @@ directly over `INTERNAL_API_URL` (`http://127.0.0.1:3001`) to avoid public TLS h
 
 Errors follow `{ code, message, field? }`; mutable entity conflicts return `409` with the latest
 server state; the capture pipeline returns either a validated preview or a named failure reason.
+
+Menu PUT and generation omit `updated_at` only to create a menu. Edits, regeneration, pin,
+swap and delete require the current `updated_at`. A revision mismatch returns `409 VERSION_CONFLICT`
+with `current` set to the latest menu or `null`. Generation and AI swaps check the revision
+before calling the model and again in the write transaction.
+
+Review `end_date` and assistant `context_date` default to today's date in the family's IANA `timezone`.
 
 ## 5. Recommendation pipeline
 
@@ -175,8 +183,9 @@ candidates = meal-eligible recipes (excludes condiment & alcoholic drink roles)
 
 Invariants: filters run before composition and are never sent to the model for relaxation;
 the composer can only pick from the filtered pool; balance is computed deterministically
-server-side from canonical ingredients; empty candidate sets stay empty; every result
-carries `reasons[]`.
+server-side from canonical ingredients; every result carries `reasons[]`. If the filtered pool
+is empty, generation returns `422 VALIDATION_ERROR` with `field: "constraints"` and
+`unsatisfied_constraints` without calling the model or writing a menu.
 
 The composer lives in `packages/domain/generation/` — pure prompt-building and validation
 functions over the filtered pool, testable with a stubbed LLM caller. Degradation is AI-only:
@@ -191,6 +200,11 @@ Ingredient → raw edible grams (declared grams > unit conversion via density/pe
 (`kcal`, `protein`, `carbs`, `fat`, `sodium_mg`; package-label override allowed for `kcal` only) →
 sum across recipe (including soy sauce, bean paste, oil, and salt) → scale by `servings` →
 freeze snapshot at log time × `servings_eaten`.
+
+Review counts `dish_role` and sums `pagoda_grams` from log snapshots only. Serving edits
+rescale nutrients and grams, not roles. Missing fields in legacy or name-only logs count
+separately in `missing_dish_role_logs_count` and `missing_pagoda_logs_count`. With no recorded
+group weights, `pagoda_coverage` is `[]`.
 
 `scripts/build-nutrition-reference.ts` builds the reference table from pinned digitized *China
 Food Composition Table (6th Ed.)* records (primary for Chinese ingredients and condiments) plus
@@ -266,9 +280,11 @@ files under `data/photos/{yyyy}/{hash}.webp` referenced by `recipe_photos`.
 - Concurrency boundary: full-entity edits (`recipes`, `menus`, `settings`) require live
   connectivity and `updated_at` conflict checks so household members never silently overwrite
   each other.
-- Outbound sharing: `navigator.share({ title, url })` when available, expiring `/s/[token]`
-  links otherwise, rendered server-side in Next via `INTERNAL_API_URL` for chat OG previews;
-  shared snapshots expose only the pinned `menu_versions` payload and its linked recipes.
+- Outbound sharing: `navigator.share({ title, url })` when available, `/s/[token]` links with
+  optional expiry otherwise. Next renders OG previews via `INTERNAL_API_URL`. Pinning or sharing
+  freezes the current version once, even when sharing a draft. Edits, regeneration and swaps
+  increment `current_version` for drafts and pinned menus; only pinned menus automatically
+  snapshot each new version. Links keep serving their original snapshot.
 
 ## 10. Deployment and operations
 
@@ -276,17 +292,23 @@ files under `data/photos/{yyyy}/{hash}.webp` referenced by `recipe_photos`.
   (`next start`), `/api` → Fastify (`trustProxy: true`). `data/` lives on a persistent volume
   and the health check is `/api/health`.
 - Loopback-only binding until auth bootstrap completes.
-- Scheduled jobs (`node-cron`): evaluated in the first family's configured IANA `timezone` and
-  guarded by `job_runs` so restarts neither double-execute nor silently drop daily tasks.
+- Scheduled backup: `node-cron` runs at 03:30 in the first family's IANA `timezone`.
+  `job_runs` uses the same local date to skip previously successful runs.
 - Backup & restore:
-  1. Daily hot local SQLite snapshot via `VACUUM INTO` (or `better-sqlite3` `.backup()`) under
-     `data/backups/`, safe alongside active WAL readers/writers.
+  1. Daily hot SQLite snapshot via `better-sqlite3` `.backup()` in `backups/` beside the database,
+     safe alongside active WAL readers/writers.
   2. Portable versioned archive (`scripts/backup.ts` and `/api/backup/export`): bundles
      schema-versioned JSON + `data/photos/` into `.tar.zst`/`.zip` (HTTP export) or
      `.tar.gz` (CLI default, format inferred from the output file extension). CLI export refuses to
-     overwrite existing files. Streaming HTTP restore (`/api/backup/restore`, capped at 500 MB)
-     extracts into a staging directory, verifies photo hashes, Drizzle schema compatibility, and
-     referential integrity inside a temp SQLite transaction, then atomically swaps into place.
+     overwrite existing files.
+  3. Restore is offline only, with no HTTP endpoint. Stop the API and all database writers,
+     wait for backups to finish, then run `npm run backup -- restore <archive> --service-stopped`
+     from the repo root. Match `DATABASE_PATH` and `PHOTOS_DIR` to the service; defaults are
+     `data/menu_today.db` and `data/photos`. The CLI stages archives up to 500 MiB and verifies
+     the migration hash, tables, photo hashes and SQLite integrity before replacing both targets.
+     It retains the originals in `backups/pre-restore-*` beside the database and attempts rollback
+     on failure. If `<DATABASE_PATH>.restore-pending` remains, keep writers stopped. Use the paths
+     in that file to recover the database and photos before removing the marker and restarting.
 - Secrets (`AUTH_SECRET`, optional `FDC_API_KEY`, optional LLM config) live solely in env vars,
   never in logs, status endpoints, or backups.
 
@@ -314,7 +336,7 @@ files under `data/photos/{yyyy}/{hash}.webp` referenced by `recipe_photos`.
 - Better Auth httpOnly, `SameSite=Lax`, `Secure` session cookies over a single production origin;
   `trustedOrigins` and localhost-only dev CORS enforced explicitly.
 - Strict Zod v4 validation at every HTTP, capture, backup, and LLM output boundary.
-- Public `/s/[token]` routes are read-only, high-entropy token-gated, expiring, and isolated to
+- Public `/s/[token]` routes are read-only, high-entropy token-gated, optionally expiring, and isolated to
   frozen `menu_versions` snapshots.
 - SSRF & untrusted HTML defense: connect-time DNS/IP pinning via `undici` `connect.lookup` blocks
   all private/loopback/link-local/metadata addresses across initial fetches and manual redirects;

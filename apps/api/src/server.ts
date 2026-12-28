@@ -15,9 +15,7 @@ let scheduler: HouseholdScheduler | null = null;
 
 const { app, runtime } = await buildApp({
   logger: true,
-  onSettingsUpdated: (tz) => {
-    scheduler?.start(tz);
-  }
+  onSettingsUpdated: () => scheduler?.start()
 });
 
 scheduler = new HouseholdScheduler(runtime);

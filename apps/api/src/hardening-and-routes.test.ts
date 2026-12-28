@@ -4,6 +4,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { canonicalFoods, foodAliases, nutritions } from "@menu-today/db";
+import { acquireDatabaseLock, restorePortableArchive } from "@menu-today/db/backup";
 import { buildApp } from "./app.js";
 
 function extractSessionCookie(setCookieHeader: string | string[] | undefined): string {
@@ -97,7 +98,25 @@ describe("API hardening, foods/pantry/nutrition, photos, assistant/memories, and
     }
   });
 
-  it("supports photos upload & immutable serving, foods/aliases/pantry, nutrition estimate, assistant/memories, and backup export/restore", async () => {
+  it("blocks API startup during restore and releases the database on close", async () => {
+    const { tmpDir, app, runtime } = await createTempBuiltApp();
+    const { dbPath, photosDir } = runtime;
+    try {
+      await app.close();
+      const lock = acquireDatabaseLock(dbPath, "restore");
+      try {
+        await expect(buildApp({ dbPath, photosDir })).rejects.toThrow(/Database in use/);
+      } finally {
+        lock.close();
+      }
+      await fsp.writeFile(`${dbPath}.restore-pending`, "interrupted");
+      await expect(buildApp({ dbPath, photosDir })).rejects.toThrow(/Incomplete restore/);
+    } finally {
+      await fsp.rm(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("supports photos, foods/aliases/pantry, nutrition estimate, assistant/memories, and export-only backups", async () => {
     const { tmpDir, app, runtime } = await createTempBuiltApp();
     try {
       const now = new Date().toISOString();
@@ -355,17 +374,22 @@ describe("API hardening, foods/pantry/nutrition, photos, assistant/memories, and
       expect(exportZip.rawPayload[0]).toBe(0x50);
       expect(exportZip.rawPayload[1]).toBe(0x4b);
 
-      const badRestore = await app.inject({
+      const restore = await app.inject({
         method: "POST",
         url: "/api/backup/restore",
         headers: {
           cookie,
           "content-type": "application/octet-stream"
         },
-        payload: Buffer.from("not-a-valid-archive")
+        payload: exportZip.rawPayload
       });
-      expect(badRestore.statusCode).toBe(400);
-      expect(badRestore.json().code).toBe("BACKUP_INVALID");
+      expect(restore.statusCode).toBe(404);
+      expect(app.swagger().paths).not.toHaveProperty("/api/backup/restore");
+      const archive = path.join(tmpDir, "export.zip");
+      await fsp.writeFile(archive, exportZip.rawPayload);
+      await expect(
+        restorePortableArchive(archive, runtime.dbPath, runtime.photosDir, path.join(tmpDir, "backups"))
+      ).rejects.toThrow(/Stop the API/);
     } finally {
       await app.close();
       await fsp.rm(tmpDir, { recursive: true, force: true });

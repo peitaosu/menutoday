@@ -63,11 +63,10 @@ export function matchIngredientName(
     }
   }
 
-  const top = fuzzyCandidates[0];
   return {
-    matched_food_id: top?.id ?? null,
-    matched_food_name: top?.name ?? null,
-    confidence: top ? "fuzzy" : "unmatched",
+    matched_food_id: null,
+    matched_food_name: null,
+    confidence: fuzzyCandidates.length > 0 ? "fuzzy" : "unmatched",
     candidate_foods: fuzzyCandidates.slice(0, 5)
   };
 }
@@ -79,7 +78,7 @@ export function parseAmountFields(amountText: string): {
 } {
   const cleaned = amountText.trim();
   const pairMatch = cleaned.match(
-    /(\d+(?:\.\d+)?)\s*(kg|g|ml|l|克|千克|斤|两|毫升|升|个|根|瓣|勺|汤匙|茶匙|小勺|片|块|把|颗)/i
+    /^(\d+(?:\.\d+)?|\.\d+)\s*(kg|g|ml|l|克|千克|公斤|斤|两|毫升|升|个|根|瓣|勺|大勺|小勺|汤匙|茶匙|杯|tbsp|tsp|cup|cups|teaspoon|teaspoons|tablespoon|tablespoons|clove|cloves|slice|slices|片|块|把|颗|只|条|枚|棵|支|粒|pc|pcs|piece|pieces)$/i
   );
   const rawUnit = pairMatch?.[2] ?? "";
   let grams: number | null = null;
@@ -87,7 +86,7 @@ export function parseAmountFields(amountText: string): {
     const n = Number(pairMatch[1]);
     const u = rawUnit.toLowerCase();
     if (u === "g" || u === "克") grams = n;
-    else if (u === "kg" || u === "千克") grams = n * 1000;
+    else if (u === "kg" || u === "千克" || u === "公斤") grams = n * 1000;
     else if (u === "斤") grams = n * 500;
     else if (u === "两") grams = n * 50;
   }
@@ -110,8 +109,8 @@ export function canonicalizeIngredient(
   return {
     raw_name: raw.raw_name.trim(),
     raw_amount_text: amount.raw_amount_text,
-    raw_unit: (raw.raw_unit ?? "") || amount.raw_unit,
-    grams: raw.grams ?? amount.grams,
+    raw_unit: amount.raw_unit || (raw.raw_unit ?? ""),
+    grams: amount.grams ?? raw.grams ?? null,
     input_state: "raw",
     group_label: raw.group_label ?? null,
     optional: raw.optional ?? false,

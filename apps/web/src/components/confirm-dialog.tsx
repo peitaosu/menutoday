@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 export type ConfirmOptions = {
@@ -32,26 +32,55 @@ export function ConfirmDialog({
   onCancel: () => void;
 }) {
   const t = useTranslations();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (!open || !element) return;
+    element.showModal();
+    element.querySelector("button")?.focus();
+    return () => element.close();
+  }, [open]);
   if (!open) return null;
 
+  const cancel = () => {
+    dialog.current?.close();
+    onCancel();
+  };
+
   return (
-    <div className="modal modal-open">
-      <div className="modal-box card card-border bg-card max-w-sm p-6 space-y-3">
+    <dialog
+      ref={dialog}
+      className="modal"
+      aria-labelledby={titleId}
+      aria-describedby={message ? descriptionId : undefined}
+      onCancel={(event) => {
+        event.preventDefault();
+        cancel();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) cancel();
+      }}
+    >
+      <div className="modal-box card card-border bg-card max-w-sm p-5 space-y-3 wrap-anywhere">
         <p className="eyebrow">{eyebrow ?? t("common.confirm")}</p>
-        <h3 className="text-lg font-bold tracking-tight">{title}</h3>
-        {message && <p className="text-sm opacity-75">{message}</p>}
-        <div className="flex justify-end gap-2 pt-3">
+        <h3 id={titleId} className="text-lg font-bold tracking-tight">{title}</h3>
+        {message && <p id={descriptionId} className="text-sm opacity-75">{message}</p>}
+        <div className="flex flex-wrap justify-end gap-2 pt-3">
           <button
             type="button"
-            onClick={onCancel}
+            onClick={cancel}
             className="btn btn-sm btn-ghost rounded-full"
           >
             {cancelLabel ?? t("common.cancel")}
           </button>
           <button
             type="button"
-            autoFocus
-            onClick={onConfirm}
+            onClick={() => {
+              dialog.current?.close();
+              onConfirm();
+            }}
             className={`btn btn-sm rounded-full ${
               destructive ? "btn-error" : "btn-primary"
             }`}
@@ -60,8 +89,7 @@ export function ConfirmDialog({
           </button>
         </div>
       </div>
-      <div className="modal-backdrop" onClick={onCancel} />
-    </div>
+    </dialog>
   );
 }
 

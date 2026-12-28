@@ -1,41 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { signUpAndCreateFamily } from "./helpers.js";
 
 test.describe("menutoday core E2E flow", () => {
   test("bootstrap sign-up -> capture -> recipes/cook mode -> menu/pin/share -> logged-out /s/[token] -> log/review -> settings", async ({
     page,
     browser
   }) => {
-    await page.goto("/login");
-    await expect(page.getByText("menutoday")).toBeVisible();
-
-    await page.getByPlaceholder("name@example.com").fill("chef@home.local");
-    await page.getByPlaceholder("至少 6 位").fill("secret123");
-    const signInButton = page.getByRole("button", { name: "登录", exact: true });
-    if (await signInButton.isVisible().catch(() => false)) {
-      await signInButton.click();
-      try {
-        await page.waitForURL("**/", { timeout: 5000 });
-      } catch {
-        await page
-          .getByRole("button", { name: "新增家庭成员？点击注册" })
-          .click();
-        await page.getByPlaceholder("例如：Supe").fill("家庭主厨");
-        await page.getByPlaceholder("name@example.com").fill("chef@home.local");
-        await page.getByPlaceholder("至少 6 位").fill("secret123");
-        await page.getByRole("button", { name: "创建成员账号" }).click();
-      }
-    } else {
-      await page.getByPlaceholder("例如：Supe").fill("家庭主厨");
-      await page.getByRole("button", { name: "创建成员账号" }).click();
-    }
-
-    await page.waitForURL((url) => url.pathname === "/" || url.pathname === "/onboarding");
-    if (new URL(page.url()).pathname === "/onboarding") {
-      await page.getByPlaceholder("家庭名称，例如：张家").fill("测试家庭");
-      await page.getByRole("button", { name: "创建家庭" }).click();
-      await page.waitForURL("**/");
-    }
-    await expect(page.getByRole("heading", { name: "今日菜单" })).toBeVisible();
+    await signUpAndCreateFamily(page, "测试家庭");
 
     await page.goto("/capture");
     await page
@@ -47,14 +18,25 @@ test.describe("menutoday core E2E flow", () => {
       (res) => res.url().includes("/api/capture/save") && res.request().method() === "POST"
     );
     await page.getByRole("button", { name: "确认入库" }).click();
-    expect((await saveResponse).status()).toBe(200);
+    const saved = await saveResponse;
+    expect(saved.status()).toBe(200);
+    const recipePath = `/recipes/${(await saved.json()).id}`;
+    await page.waitForURL(recipePath);
 
     await page.goto("/recipes");
-    await expect(page.getByText("番茄炒蛋").first()).toBeVisible();
-    await page.getByText("番茄炒蛋").first().click();
+    await page.locator(`a[href="${recipePath}"]`).click();
+    await expect(page).toHaveURL(recipePath);
+    const splitView = page.viewportSize()!.width >= 1024;
+    await expect(page.getByRole("region", { name: "菜谱列表" })).toBeVisible({ visible: splitView });
+    await expect(page.getByRole("link", { name: "返回菜谱列表" })).toBeVisible({ visible: !splitView });
     await expect(page.getByRole("button", { name: "进入做饭模式" })).toBeVisible();
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "wakeLock", {
+        value: { request: async () => Object.assign(new EventTarget(), { released: false, release: async () => undefined }) }
+      });
+    });
     await page.getByRole("button", { name: "进入做饭模式" }).click();
-    await expect(page.getByText("做饭模式 · 屏幕常亮")).toBeVisible();
+    await expect(page.getByRole("dialog").getByText("做饭模式 · 屏幕常亮")).toBeVisible();
     await page.getByRole("button", { name: "退出做饭模式" }).click();
 
     const menuDate = new Date(
@@ -64,14 +46,11 @@ test.describe("menutoday core E2E flow", () => {
       .slice(0, 10);
     await page.goto(`/menu/${menuDate}`);
     const pinButton = page.getByRole("button", { name: "固定菜单" });
-    if (await pinButton.isVisible().catch(() => false)) {
-      await pinButton.click();
-    } else {
-      await page.getByRole("button", { name: "生成菜单" }).click();
-      await page.getByRole("button", { name: "智能", exact: true }).click();
-      await expect(pinButton).toBeVisible();
-      await pinButton.click();
-    }
+    await page.getByRole("button", { name: "生成菜单" }).click();
+    await page.getByRole("button", { name: "智能", exact: true }).click();
+    await expect(pinButton).toBeVisible();
+    await pinButton.click();
+    await expect(page.getByText("已固定", { exact: true })).toBeVisible();
     const shareButton = page.getByRole("button", { name: "分享菜单" });
     await expect(shareButton).toBeVisible();
     await shareButton.click();
@@ -90,7 +69,9 @@ test.describe("menutoday core E2E flow", () => {
 
     await page.goto("/log");
     await page.getByPlaceholder("例如：西红柿炒鸡蛋 或 外卖麻辣烫").fill("番茄炒蛋");
+    const logged = page.waitForResponse((res) => res.url().endsWith("/api/logs") && res.request().method() === "POST");
     await page.getByRole("button", { name: "保存记录" }).click();
+    expect((await logged).ok()).toBe(true);
 
     await page.goto("/review");
     await expect(page.getByText("饮食回顾")).toBeVisible();

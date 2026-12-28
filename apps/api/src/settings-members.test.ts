@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { recipes } from "@menu-today/db";
 import { buildApp } from "./app.js";
 import { seedNutritionReference } from "../../../scripts/build-nutrition-reference.js";
 
@@ -167,6 +168,7 @@ describe("settings, member avatar, and recipe list routes", () => {
       ]
     });
     expect(pork.nutrition.complete).toBe(true);
+    expect(pork.read_only).toBe(false);
 
     const soup = await create({
       name: "紫菜蛋花汤",
@@ -231,6 +233,7 @@ describe("settings, member avatar, and recipe list routes", () => {
       headers: { cookie }
     });
     expect(favOnly.json().items.map((r: { id: string }) => r.id)).toEqual([pork.id]);
+    expect(favOnly.json().items[0].read_only).toBe(false);
 
     const soupOnly = await app.inject({
       method: "GET",
@@ -262,5 +265,27 @@ describe("settings, member avatar, and recipe list routes", () => {
       headers: { cookie }
     });
     expect(notFound.statusCode).toBe(404);
+  });
+
+  it("marks protected recipes as read-only in search and detail", async () => {
+    const now = new Date().toISOString();
+    runtime.db.insert(recipes).values({
+      id: "seed-dish",
+      name: "Seed dish",
+      dishRole: "dessert",
+      payload: JSON.stringify({ steps: [{ step_no: 1, instruction: "Mix" }] }),
+      seedKey: "dessert",
+      createdAt: now,
+      updatedAt: now
+    }).run();
+
+    const headers = { cookie };
+    const list = await app.inject({ method: "GET", url: "/api/recipes?dish_role=dessert", headers });
+    expect(list.json().items).toMatchObject([{ id: "seed-dish", read_only: true }]);
+    const url = "/api/recipes/seed-dish";
+    const detail = await app.inject({ method: "GET", url, headers });
+    expect(detail.json().read_only).toBe(true);
+    const deletion = await app.inject({ method: "DELETE", url, headers });
+    expect(deletion.json().code).toBe("SEED_RECIPE_PROTECTED");
   });
 });

@@ -420,6 +420,7 @@ export async function registerCaptureRoutes(
           intake.photos.length > 0 ? (readVisionLlmConfig() ?? llmConfig) : llmConfig;
         extraction = await runCaptureExtraction({
           intake,
+          prior: req.body?.prior,
           matcherCtx: loadMatcherContext(runtime),
           llmConfig: intakeLlmConfig,
           fetchImpl: runtime.llmFetchImpl
@@ -596,7 +597,16 @@ export async function registerCaptureRoutes(
             ? { source: body.source_raw, ai_completed_fields: aiFields }
             : body.source_raw;
 
-      runtime.sqlite.transaction(() => {
+      const saved = runtime.sqlite.transaction(() => {
+        if (req.body.draft_id && req.body.draft_updated_at) {
+          const draft = runtime.db
+            .select({ updatedAt: drafts.updatedAt })
+            .from(drafts)
+            .where(and(eq(drafts.id, req.body.draft_id), inArray(drafts.ownerUserId, ctx.visibleUserIds)))
+            .get();
+          if (draft?.updatedAt !== req.body.draft_updated_at) return false;
+        }
+
         for (const binding of req.body.alias_bindings) {
           runtime.db
             .insert(foodAliases)
@@ -710,7 +720,12 @@ export async function registerCaptureRoutes(
           fingerprint,
           detail
         );
-      })();
+        return true;
+      }).immediate();
+
+      if (!saved) {
+        return sendApiError(reply, 409, "VERSION_CONFLICT", "Draft changed or was deleted.", { field: "draft_updated_at" });
+      }
 
       return loadRecipeDetail(runtime.db, recipeId, undefined, ctx.visibleUserIds)!;
     }

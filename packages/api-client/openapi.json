@@ -191,6 +191,9 @@
                             "minLength": 1,
                             "maxLength": 128
                           },
+                          "read_only": {
+                            "type": "boolean"
+                          },
                           "name": {
                             "type": "string"
                           },
@@ -290,6 +293,7 @@
                         },
                         "required": [
                           "id",
+                          "read_only",
                           "name",
                           "description",
                           "dish_role",
@@ -337,7 +341,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -705,6 +708,9 @@
                       "minLength": 1,
                       "maxLength": 128
                     },
+                    "read_only": {
+                      "type": "boolean"
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -1145,6 +1151,7 @@
                   },
                   "required": [
                     "id",
+                    "read_only",
                     "name",
                     "description",
                     "dish_role",
@@ -1184,7 +1191,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -1253,6 +1259,9 @@
                       "minLength": 1,
                       "maxLength": 128
                     },
+                    "read_only": {
+                      "type": "boolean"
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -1693,6 +1702,7 @@
                   },
                   "required": [
                     "id",
+                    "read_only",
                     "name",
                     "description",
                     "dish_role",
@@ -1732,7 +1742,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -1782,7 +1791,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -2167,6 +2175,9 @@
                       "minLength": 1,
                       "maxLength": 128
                     },
+                    "read_only": {
+                      "type": "boolean"
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -2607,6 +2618,7 @@
                   },
                   "required": [
                     "id",
+                    "read_only",
                     "name",
                     "description",
                     "dish_role",
@@ -2646,7 +2658,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -2696,7 +2707,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -2746,7 +2756,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -2796,7 +2805,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -2867,7 +2875,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -2917,7 +2924,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -2967,7 +2973,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -3086,7 +3091,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -3136,7 +3140,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -3186,7 +3189,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -3306,7 +3308,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -3356,7 +3357,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -3406,7 +3406,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -3754,7 +3753,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -3804,7 +3802,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -4004,7 +4001,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -4182,7 +4178,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -4388,7 +4383,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -4438,7 +4432,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -4509,7 +4502,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -4559,7 +4551,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -4609,7 +4600,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -4787,7 +4777,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -4837,7 +4826,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -5044,7 +5032,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -5094,7 +5081,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -5311,7 +5297,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -5361,7 +5346,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -5411,7 +5395,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -5482,7 +5465,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -5532,7 +5514,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -5582,7 +5563,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -6772,7 +6752,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -8103,7 +8082,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -8153,7 +8131,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -8200,6 +8177,16 @@
           {
             "schema": {
               "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "in": "query",
+            "name": "updated_at",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
               "format": "date",
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
             },
@@ -8211,6 +8198,55 @@
         "responses": {
           "204": {
             "description": "Default Response"
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "SEED_ALIAS_PROTECTED",
+                        "SEED_RECIPE_PROTECTED",
+                        "UNAUTHORIZED",
+                        "FAMILY_REQUIRED",
+                        "FORBIDDEN",
+                        "ALREADY_IN_FAMILY",
+                        "INVITATION_EXPIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "SHARE_EXPIRED",
+                        "PAYLOAD_TOO_LARGE",
+                        "FETCH_BLOCKED",
+                        "EXTRACTION_FAILED",
+                        "RATE_LIMITED",
+                        "FETCH_TIMEOUT",
+                        "LLM_NOT_CONFIGURED",
+                        "LLM_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "field": {
+                      "type": "string"
+                    },
+                    "current": {}
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           },
           "401": {
             "description": "Default Response",
@@ -8225,7 +8261,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -8275,7 +8310,55 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
+                        "UNAUTHORIZED",
+                        "FAMILY_REQUIRED",
+                        "FORBIDDEN",
+                        "ALREADY_IN_FAMILY",
+                        "INVITATION_EXPIRED",
+                        "NOT_FOUND",
+                        "VERSION_CONFLICT",
+                        "IDEMPOTENCY_CONFLICT",
+                        "SHARE_EXPIRED",
+                        "PAYLOAD_TOO_LARGE",
+                        "FETCH_BLOCKED",
+                        "EXTRACTION_FAILED",
+                        "RATE_LIMITED",
+                        "FETCH_TIMEOUT",
+                        "LLM_NOT_CONFIGURED",
+                        "LLM_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "field": {
+                      "type": "string"
+                    },
+                    "current": {}
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "SEED_ALIAS_PROTECTED",
+                        "SEED_RECIPE_PROTECTED",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -9475,7 +9558,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -9525,7 +9607,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -9562,6 +9643,47 @@
               }
             }
           },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "field": {
+                      "type": "string",
+                      "enum": [
+                        "constraints"
+                      ]
+                    },
+                    "current": {},
+                    "unsatisfied_constraints": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "field",
+                    "unsatisfied_constraints"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "502": {
             "description": "Default Response",
             "content": {
@@ -9575,7 +9697,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -9625,7 +9746,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -10768,7 +10888,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -10818,7 +10937,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -10868,7 +10986,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -12040,7 +12157,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -12090,7 +12206,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -12140,7 +12255,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -12190,7 +12304,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -12240,7 +12353,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -12290,7 +12402,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -12538,7 +12649,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -12712,7 +12822,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -12762,7 +12871,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -13055,6 +13163,42 @@
                                       ],
                                       "additionalProperties": false
                                     }
+                                  },
+                                  "dish_role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "meat",
+                                      "vegetable",
+                                      "mixed",
+                                      "soup",
+                                      "staple",
+                                      "cold_dish",
+                                      "dessert",
+                                      "drink",
+                                      "condiment"
+                                    ]
+                                  },
+                                  "pagoda_grams": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string",
+                                      "enum": [
+                                        "grain_tuber",
+                                        "vegetable",
+                                        "dark_vegetable",
+                                        "fruit",
+                                        "animal_protein",
+                                        "dairy",
+                                        "soy_nut",
+                                        "cooking_oil",
+                                        "condiment_salt",
+                                        "other"
+                                      ]
+                                    },
+                                    "additionalProperties": {
+                                      "type": "number",
+                                      "minimum": 0
+                                    }
                                   }
                                 },
                                 "required": [
@@ -13128,7 +13272,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -13464,6 +13607,42 @@
                                       ],
                                       "additionalProperties": false
                                     }
+                                  },
+                                  "dish_role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "meat",
+                                      "vegetable",
+                                      "mixed",
+                                      "soup",
+                                      "staple",
+                                      "cold_dish",
+                                      "dessert",
+                                      "drink",
+                                      "condiment"
+                                    ]
+                                  },
+                                  "pagoda_grams": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string",
+                                      "enum": [
+                                        "grain_tuber",
+                                        "vegetable",
+                                        "dark_vegetable",
+                                        "fruit",
+                                        "animal_protein",
+                                        "dairy",
+                                        "soy_nut",
+                                        "cooking_oil",
+                                        "condiment_salt",
+                                        "other"
+                                      ]
+                                    },
+                                    "additionalProperties": {
+                                      "type": "number",
+                                      "minimum": 0
+                                    }
                                   }
                                 },
                                 "required": [
@@ -13537,7 +13716,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -13587,7 +13765,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -13830,6 +14007,42 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "dish_role": {
+                              "type": "string",
+                              "enum": [
+                                "meat",
+                                "vegetable",
+                                "mixed",
+                                "soup",
+                                "staple",
+                                "cold_dish",
+                                "dessert",
+                                "drink",
+                                "condiment"
+                              ]
+                            },
+                            "pagoda_grams": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "enum": [
+                                  "grain_tuber",
+                                  "vegetable",
+                                  "dark_vegetable",
+                                  "fruit",
+                                  "animal_protein",
+                                  "dairy",
+                                  "soy_nut",
+                                  "cooking_oil",
+                                  "condiment_salt",
+                                  "other"
+                                ]
+                              },
+                              "additionalProperties": {
+                                "type": "number",
+                                "minimum": 0
+                              }
                             }
                           },
                           "required": [
@@ -13896,7 +14109,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -13946,7 +14158,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -14249,6 +14460,42 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "dish_role": {
+                              "type": "string",
+                              "enum": [
+                                "meat",
+                                "vegetable",
+                                "mixed",
+                                "soup",
+                                "staple",
+                                "cold_dish",
+                                "dessert",
+                                "drink",
+                                "condiment"
+                              ]
+                            },
+                            "pagoda_grams": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "enum": [
+                                  "grain_tuber",
+                                  "vegetable",
+                                  "dark_vegetable",
+                                  "fruit",
+                                  "animal_protein",
+                                  "dairy",
+                                  "soy_nut",
+                                  "cooking_oil",
+                                  "condiment_salt",
+                                  "other"
+                                ]
+                              },
+                              "additionalProperties": {
+                                "type": "number",
+                                "minimum": 0
+                              }
                             }
                           },
                           "required": [
@@ -14315,7 +14562,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -14365,7 +14611,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -14415,7 +14660,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -14486,7 +14730,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -14536,7 +14779,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -14786,6 +15028,11 @@
                         "additionalProperties": false
                       }
                     },
+                    "missing_pagoda_logs_count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
                     "dish_role_counts": {
                       "type": "object",
                       "propertyNames": {
@@ -14818,6 +15065,11 @@
                         "drink",
                         "condiment"
                       ]
+                    },
+                    "missing_dish_role_logs_count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     },
                     "unique_dishes_count": {
                       "type": "integer",
@@ -14911,7 +15163,9 @@
                     "end_date",
                     "daily_totals",
                     "pagoda_coverage",
+                    "missing_pagoda_logs_count",
                     "dish_role_counts",
+                    "missing_dish_role_logs_count",
                     "unique_dishes_count",
                     "uncosted_logs_count",
                     "top_dishes",
@@ -14935,7 +15189,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -15255,7 +15508,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -15305,7 +15557,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -15738,7 +15989,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -15788,7 +16038,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -15838,7 +16087,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -16121,7 +16369,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -16376,7 +16623,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -16642,7 +16888,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -16692,7 +16937,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -16775,7 +17019,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -16825,7 +17068,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -17093,7 +17335,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -17143,7 +17384,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -17391,7 +17631,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -17441,7 +17680,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -17589,7 +17827,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -17639,7 +17876,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -17773,7 +18009,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -17823,7 +18058,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -17896,7 +18130,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -17946,7 +18179,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -17996,7 +18228,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -18264,7 +18495,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -18314,7 +18544,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -18364,7 +18593,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -18414,7 +18642,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -18521,7 +18748,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -18603,6 +18829,9 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 128
+                          },
+                          "read_only": {
+                            "type": "boolean"
                           },
                           "name": {
                             "type": "string"
@@ -18703,6 +18932,7 @@
                         },
                         "required": [
                           "id",
+                          "read_only",
                           "name",
                           "description",
                           "dish_role",
@@ -18738,18 +18968,25 @@
                                 "type": "string"
                               },
                               "dish_role": {
-                                "default": "mixed",
-                                "type": "string",
-                                "enum": [
-                                  "meat",
-                                  "vegetable",
-                                  "mixed",
-                                  "soup",
-                                  "staple",
-                                  "cold_dish",
-                                  "dessert",
-                                  "drink",
-                                  "condiment"
+                                "default": null,
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "meat",
+                                      "vegetable",
+                                      "mixed",
+                                      "soup",
+                                      "staple",
+                                      "cold_dish",
+                                      "dessert",
+                                      "drink",
+                                      "condiment"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
                                 ]
                               },
                               "prep_minutes": {
@@ -18779,10 +19016,17 @@
                                 ]
                               },
                               "servings": {
-                                "default": 2,
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 9007199254740991
+                                "default": null,
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
                               "seasons": {
                                 "default": [],
@@ -18841,6 +19085,7 @@
                               },
                               "photos": {
                                 "default": [],
+                                "maxItems": 5,
                                 "type": "array",
                                 "items": {
                                   "type": "object",
@@ -19109,7 +19354,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -19159,7 +19403,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -19209,7 +19452,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -19317,6 +19559,359 @@
                         "sha256"
                       ]
                     }
+                  },
+                  "prior": {
+                    "type": "object",
+                    "properties": {
+                      "answers": {
+                        "minItems": 1,
+                        "maxItems": 3,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "answer": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "answer"
+                          ]
+                        }
+                      },
+                      "preview": {
+                        "type": "object",
+                        "properties": {
+                          "recipe": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "default": "",
+                                "type": "string"
+                              },
+                              "description": {
+                                "default": "",
+                                "type": "string"
+                              },
+                              "dish_role": {
+                                "default": null,
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "meat",
+                                      "vegetable",
+                                      "mixed",
+                                      "soup",
+                                      "staple",
+                                      "cold_dish",
+                                      "dessert",
+                                      "drink",
+                                      "condiment"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "prep_minutes": {
+                                "default": null,
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "cook_minutes": {
+                                "default": null,
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "servings": {
+                                "default": null,
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "seasons": {
+                                "default": [],
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "spring",
+                                    "summer",
+                                    "autumn",
+                                    "winter"
+                                  ]
+                                }
+                              },
+                              "tags": {
+                                "default": [],
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "steps": {
+                                "default": [],
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "step_no": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "group_label": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "instruction": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "timer_seconds": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "step_no",
+                                    "instruction"
+                                  ]
+                                }
+                              },
+                              "notes": {
+                                "type": "string"
+                              },
+                              "photos": {
+                                "default": [],
+                                "maxItems": 5,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "webp_path": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "thumb_path": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "width": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1600
+                                    },
+                                    "height": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1600
+                                    },
+                                    "sha256": {
+                                      "type": "string",
+                                      "pattern": "^[a-f0-9]{64}$"
+                                    },
+                                    "sort": {
+                                      "default": 0,
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "webp_path",
+                                    "thumb_path",
+                                    "width",
+                                    "height",
+                                    "sha256"
+                                  ]
+                                }
+                              },
+                              "source_name": {
+                                "default": null,
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "source_url": {
+                                "default": null,
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "source_raw": {
+                                "default": null,
+                                "anyOf": [
+                                  {},
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "ingredients": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "raw_name": {
+                                  "type": "string"
+                                },
+                                "raw_amount_text": {
+                                  "default": "",
+                                  "type": "string"
+                                },
+                                "raw_unit": {
+                                  "default": "",
+                                  "type": "string"
+                                },
+                                "grams": {
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "exclusiveMinimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "input_state": {
+                                  "default": "raw",
+                                  "type": "string",
+                                  "enum": [
+                                    "raw",
+                                    "dry",
+                                    "soaked"
+                                  ]
+                                },
+                                "group_label": {
+                                  "default": null,
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "optional": {
+                                  "default": false,
+                                  "type": "boolean"
+                                },
+                                "matched_food_id": {
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 128
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "matched_food_name": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "exact",
+                                    "fuzzy",
+                                    "unmatched"
+                                  ]
+                                },
+                                "candidate_foods": {
+                                  "default": [],
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "name"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "raw_name",
+                                "confidence"
+                              ]
+                            }
+                          },
+                          "ai_completed_fields": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "can_save_recipe": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "recipe",
+                          "ingredients",
+                          "can_save_recipe"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "answers",
+                      "preview"
+                    ]
                   }
                 }
               }
@@ -19351,18 +19946,25 @@
                               "type": "string"
                             },
                             "dish_role": {
-                              "default": "mixed",
-                              "type": "string",
-                              "enum": [
-                                "meat",
-                                "vegetable",
-                                "mixed",
-                                "soup",
-                                "staple",
-                                "cold_dish",
-                                "dessert",
-                                "drink",
-                                "condiment"
+                              "default": null,
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "meat",
+                                    "vegetable",
+                                    "mixed",
+                                    "soup",
+                                    "staple",
+                                    "cold_dish",
+                                    "dessert",
+                                    "drink",
+                                    "condiment"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
                               ]
                             },
                             "prep_minutes": {
@@ -19392,10 +19994,17 @@
                               ]
                             },
                             "servings": {
-                              "default": 2,
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 9007199254740991
+                              "default": null,
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
                             "seasons": {
                               "default": [],
@@ -19454,6 +20063,7 @@
                             },
                             "photos": {
                               "default": [],
+                              "maxItems": 5,
                               "type": "array",
                               "items": {
                                 "type": "object",
@@ -19740,7 +20350,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -19790,7 +20399,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -19840,7 +20448,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -19890,7 +20497,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -19940,7 +20546,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -19990,7 +20595,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -20113,18 +20717,25 @@
                               "type": "string"
                             },
                             "dish_role": {
-                              "default": "mixed",
-                              "type": "string",
-                              "enum": [
-                                "meat",
-                                "vegetable",
-                                "mixed",
-                                "soup",
-                                "staple",
-                                "cold_dish",
-                                "dessert",
-                                "drink",
-                                "condiment"
+                              "default": null,
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "meat",
+                                    "vegetable",
+                                    "mixed",
+                                    "soup",
+                                    "staple",
+                                    "cold_dish",
+                                    "dessert",
+                                    "drink",
+                                    "condiment"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
                               ]
                             },
                             "prep_minutes": {
@@ -20154,10 +20765,17 @@
                               ]
                             },
                             "servings": {
-                              "default": 2,
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 9007199254740991
+                              "default": null,
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             },
                             "seasons": {
                               "default": [],
@@ -20216,6 +20834,7 @@
                             },
                             "photos": {
                               "default": [],
+                              "maxItems": 5,
                               "type": "array",
                               "items": {
                                 "type": "object",
@@ -20502,7 +21121,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -20552,7 +21170,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -20602,7 +21219,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -20652,7 +21268,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -20702,7 +21317,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -20763,6 +21377,11 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 128
+                  },
+                  "draft_updated_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                   },
                   "recipe": {
                     "type": "object",
@@ -21160,6 +21779,9 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 128
+                    },
+                    "read_only": {
+                      "type": "boolean"
                     },
                     "name": {
                       "type": "string"
@@ -21601,6 +22223,7 @@
                   },
                   "required": [
                     "id",
+                    "read_only",
                     "name",
                     "description",
                     "dish_role",
@@ -21640,7 +22263,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -21690,7 +22312,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -21806,18 +22427,25 @@
                                         "type": "string"
                                       },
                                       "dish_role": {
-                                        "default": "mixed",
-                                        "type": "string",
-                                        "enum": [
-                                          "meat",
-                                          "vegetable",
-                                          "mixed",
-                                          "soup",
-                                          "staple",
-                                          "cold_dish",
-                                          "dessert",
-                                          "drink",
-                                          "condiment"
+                                        "default": null,
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "meat",
+                                              "vegetable",
+                                              "mixed",
+                                              "soup",
+                                              "staple",
+                                              "cold_dish",
+                                              "dessert",
+                                              "drink",
+                                              "condiment"
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
                                         ]
                                       },
                                       "prep_minutes": {
@@ -21847,10 +22475,17 @@
                                         ]
                                       },
                                       "servings": {
-                                        "default": 2,
-                                        "type": "integer",
-                                        "minimum": 1,
-                                        "maximum": 9007199254740991
+                                        "default": null,
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
                                       },
                                       "seasons": {
                                         "default": [],
@@ -21909,6 +22544,7 @@
                                       },
                                       "photos": {
                                         "default": [],
+                                        "maxItems": 5,
                                         "type": "array",
                                         "items": {
                                           "type": "object",
@@ -22117,6 +22753,151 @@
                                   },
                                   "can_save_recipe": {
                                     "type": "boolean"
+                                  },
+                                  "photos": {
+                                    "maxItems": 5,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "webp_path": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "thumb_path": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "width": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 1600
+                                        },
+                                        "height": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 1600
+                                        },
+                                        "sha256": {
+                                          "type": "string",
+                                          "pattern": "^[a-f0-9]{64}$"
+                                        },
+                                        "sort": {
+                                          "default": 0,
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": [
+                                        "webp_path",
+                                        "thumb_path",
+                                        "width",
+                                        "height",
+                                        "sha256",
+                                        "sort"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "questions": {
+                                    "maxItems": 3,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "servings",
+                                            "dish_role",
+                                            "ingredient",
+                                            "steps",
+                                            "free_text"
+                                          ]
+                                        },
+                                        "question": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 500
+                                        },
+                                        "options": {
+                                          "maxItems": 12,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 120
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "kind",
+                                        "question"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "answers": {
+                                    "maxItems": 3,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64
+                                        },
+                                        "answer": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 500
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "answer"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "alias_bindings": {
+                                    "maxItems": 80,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "alias": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 160
+                                        },
+                                        "food_id": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 128
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "alias",
+                                        "food_id"
+                                      ],
+                                      "additionalProperties": false
+                                    }
                                   }
                                 },
                                 "additionalProperties": false
@@ -22179,7 +22960,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -22286,18 +23066,25 @@
                                 "type": "string"
                               },
                               "dish_role": {
-                                "default": "mixed",
-                                "type": "string",
-                                "enum": [
-                                  "meat",
-                                  "vegetable",
-                                  "mixed",
-                                  "soup",
-                                  "staple",
-                                  "cold_dish",
-                                  "dessert",
-                                  "drink",
-                                  "condiment"
+                                "default": null,
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "meat",
+                                      "vegetable",
+                                      "mixed",
+                                      "soup",
+                                      "staple",
+                                      "cold_dish",
+                                      "dessert",
+                                      "drink",
+                                      "condiment"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
                                 ]
                               },
                               "prep_minutes": {
@@ -22327,10 +23114,17 @@
                                 ]
                               },
                               "servings": {
-                                "default": 2,
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 9007199254740991
+                                "default": null,
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
                               "seasons": {
                                 "default": [],
@@ -22388,6 +23182,7 @@
                               },
                               "photos": {
                                 "default": [],
+                                "maxItems": 5,
                                 "type": "array",
                                 "items": {
                                   "type": "object",
@@ -22568,6 +23363,146 @@
                           },
                           "can_save_recipe": {
                             "type": "boolean"
+                          },
+                          "photos": {
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "webp_path": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "thumb_path": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "width": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1600
+                                },
+                                "height": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1600
+                                },
+                                "sha256": {
+                                  "type": "string",
+                                  "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "sort": {
+                                  "default": 0,
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "webp_path",
+                                "thumb_path",
+                                "width",
+                                "height",
+                                "sha256"
+                              ]
+                            }
+                          },
+                          "questions": {
+                            "maxItems": 3,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "servings",
+                                    "dish_role",
+                                    "ingredient",
+                                    "steps",
+                                    "free_text"
+                                  ]
+                                },
+                                "question": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
+                                },
+                                "options": {
+                                  "maxItems": 12,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "question"
+                              ]
+                            }
+                          },
+                          "answers": {
+                            "maxItems": 3,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                "answer": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "answer"
+                              ]
+                            }
+                          },
+                          "alias_bindings": {
+                            "maxItems": 80,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "alias": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "food_id": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 128
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "alias",
+                                "food_id"
+                              ]
+                            }
                           }
                         }
                       },
@@ -22636,18 +23571,25 @@
                                   "type": "string"
                                 },
                                 "dish_role": {
-                                  "default": "mixed",
-                                  "type": "string",
-                                  "enum": [
-                                    "meat",
-                                    "vegetable",
-                                    "mixed",
-                                    "soup",
-                                    "staple",
-                                    "cold_dish",
-                                    "dessert",
-                                    "drink",
-                                    "condiment"
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "meat",
+                                        "vegetable",
+                                        "mixed",
+                                        "soup",
+                                        "staple",
+                                        "cold_dish",
+                                        "dessert",
+                                        "drink",
+                                        "condiment"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
                                   ]
                                 },
                                 "prep_minutes": {
@@ -22677,10 +23619,17 @@
                                   ]
                                 },
                                 "servings": {
-                                  "default": 2,
-                                  "type": "integer",
-                                  "minimum": 1,
-                                  "maximum": 9007199254740991
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
                                 "seasons": {
                                   "default": [],
@@ -22739,6 +23688,7 @@
                                 },
                                 "photos": {
                                   "default": [],
+                                  "maxItems": 5,
                                   "type": "array",
                                   "items": {
                                     "type": "object",
@@ -22947,6 +23897,151 @@
                             },
                             "can_save_recipe": {
                               "type": "boolean"
+                            },
+                            "photos": {
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "webp_path": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "thumb_path": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "width": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1600
+                                  },
+                                  "height": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1600
+                                  },
+                                  "sha256": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{64}$"
+                                  },
+                                  "sort": {
+                                    "default": 0,
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "webp_path",
+                                  "thumb_path",
+                                  "width",
+                                  "height",
+                                  "sha256",
+                                  "sort"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "questions": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "servings",
+                                      "dish_role",
+                                      "ingredient",
+                                      "steps",
+                                      "free_text"
+                                    ]
+                                  },
+                                  "question": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  },
+                                  "options": {
+                                    "maxItems": 12,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 120
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "question"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "answers": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "answer": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "answer"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "alias_bindings": {
+                              "maxItems": 80,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "alias": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  },
+                                  "food_id": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "alias",
+                                  "food_id"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "additionalProperties": false
@@ -23002,7 +24097,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -23052,7 +24146,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -23160,18 +24253,25 @@
                                   "type": "string"
                                 },
                                 "dish_role": {
-                                  "default": "mixed",
-                                  "type": "string",
-                                  "enum": [
-                                    "meat",
-                                    "vegetable",
-                                    "mixed",
-                                    "soup",
-                                    "staple",
-                                    "cold_dish",
-                                    "dessert",
-                                    "drink",
-                                    "condiment"
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "meat",
+                                        "vegetable",
+                                        "mixed",
+                                        "soup",
+                                        "staple",
+                                        "cold_dish",
+                                        "dessert",
+                                        "drink",
+                                        "condiment"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
                                   ]
                                 },
                                 "prep_minutes": {
@@ -23201,10 +24301,17 @@
                                   ]
                                 },
                                 "servings": {
-                                  "default": 2,
-                                  "type": "integer",
-                                  "minimum": 1,
-                                  "maximum": 9007199254740991
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
                                 "seasons": {
                                   "default": [],
@@ -23263,6 +24370,7 @@
                                 },
                                 "photos": {
                                   "default": [],
+                                  "maxItems": 5,
                                   "type": "array",
                                   "items": {
                                     "type": "object",
@@ -23471,6 +24579,151 @@
                             },
                             "can_save_recipe": {
                               "type": "boolean"
+                            },
+                            "photos": {
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "webp_path": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "thumb_path": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "width": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1600
+                                  },
+                                  "height": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1600
+                                  },
+                                  "sha256": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{64}$"
+                                  },
+                                  "sort": {
+                                    "default": 0,
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "webp_path",
+                                  "thumb_path",
+                                  "width",
+                                  "height",
+                                  "sha256",
+                                  "sort"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "questions": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "servings",
+                                      "dish_role",
+                                      "ingredient",
+                                      "steps",
+                                      "free_text"
+                                    ]
+                                  },
+                                  "question": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  },
+                                  "options": {
+                                    "maxItems": 12,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 120
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "question"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "answers": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "answer": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "answer"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "alias_bindings": {
+                              "maxItems": 80,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "alias": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  },
+                                  "food_id": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "alias",
+                                  "food_id"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "additionalProperties": false
@@ -23526,7 +24779,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -23576,7 +24828,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -23677,18 +24928,25 @@
                                 "type": "string"
                               },
                               "dish_role": {
-                                "default": "mixed",
-                                "type": "string",
-                                "enum": [
-                                  "meat",
-                                  "vegetable",
-                                  "mixed",
-                                  "soup",
-                                  "staple",
-                                  "cold_dish",
-                                  "dessert",
-                                  "drink",
-                                  "condiment"
+                                "default": null,
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "meat",
+                                      "vegetable",
+                                      "mixed",
+                                      "soup",
+                                      "staple",
+                                      "cold_dish",
+                                      "dessert",
+                                      "drink",
+                                      "condiment"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
                                 ]
                               },
                               "prep_minutes": {
@@ -23718,10 +24976,17 @@
                                 ]
                               },
                               "servings": {
-                                "default": 2,
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 9007199254740991
+                                "default": null,
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
                               "seasons": {
                                 "default": [],
@@ -23779,6 +25044,7 @@
                               },
                               "photos": {
                                 "default": [],
+                                "maxItems": 5,
                                 "type": "array",
                                 "items": {
                                   "type": "object",
@@ -23959,6 +25225,146 @@
                           },
                           "can_save_recipe": {
                             "type": "boolean"
+                          },
+                          "photos": {
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "webp_path": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "thumb_path": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "width": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1600
+                                },
+                                "height": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1600
+                                },
+                                "sha256": {
+                                  "type": "string",
+                                  "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "sort": {
+                                  "default": 0,
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "webp_path",
+                                "thumb_path",
+                                "width",
+                                "height",
+                                "sha256"
+                              ]
+                            }
+                          },
+                          "questions": {
+                            "maxItems": 3,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "servings",
+                                    "dish_role",
+                                    "ingredient",
+                                    "steps",
+                                    "free_text"
+                                  ]
+                                },
+                                "question": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
+                                },
+                                "options": {
+                                  "maxItems": 12,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120
+                                  }
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "question"
+                              ]
+                            }
+                          },
+                          "answers": {
+                            "maxItems": 3,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                },
+                                "answer": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "answer"
+                              ]
+                            }
+                          },
+                          "alias_bindings": {
+                            "maxItems": 80,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "alias": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "food_id": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 128
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "alias",
+                                "food_id"
+                              ]
+                            }
                           }
                         }
                       },
@@ -24043,18 +25449,25 @@
                                   "type": "string"
                                 },
                                 "dish_role": {
-                                  "default": "mixed",
-                                  "type": "string",
-                                  "enum": [
-                                    "meat",
-                                    "vegetable",
-                                    "mixed",
-                                    "soup",
-                                    "staple",
-                                    "cold_dish",
-                                    "dessert",
-                                    "drink",
-                                    "condiment"
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "meat",
+                                        "vegetable",
+                                        "mixed",
+                                        "soup",
+                                        "staple",
+                                        "cold_dish",
+                                        "dessert",
+                                        "drink",
+                                        "condiment"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
                                   ]
                                 },
                                 "prep_minutes": {
@@ -24084,10 +25497,17 @@
                                   ]
                                 },
                                 "servings": {
-                                  "default": 2,
-                                  "type": "integer",
-                                  "minimum": 1,
-                                  "maximum": 9007199254740991
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
                                 "seasons": {
                                   "default": [],
@@ -24146,6 +25566,7 @@
                                 },
                                 "photos": {
                                   "default": [],
+                                  "maxItems": 5,
                                   "type": "array",
                                   "items": {
                                     "type": "object",
@@ -24354,6 +25775,151 @@
                             },
                             "can_save_recipe": {
                               "type": "boolean"
+                            },
+                            "photos": {
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "webp_path": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "thumb_path": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "width": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1600
+                                  },
+                                  "height": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1600
+                                  },
+                                  "sha256": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{64}$"
+                                  },
+                                  "sort": {
+                                    "default": 0,
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "webp_path",
+                                  "thumb_path",
+                                  "width",
+                                  "height",
+                                  "sha256",
+                                  "sort"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "questions": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "servings",
+                                      "dish_role",
+                                      "ingredient",
+                                      "steps",
+                                      "free_text"
+                                    ]
+                                  },
+                                  "question": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  },
+                                  "options": {
+                                    "maxItems": 12,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 120
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "kind",
+                                  "question"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "answers": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "answer": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "answer"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "alias_bindings": {
+                              "maxItems": 80,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "alias": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  },
+                                  "food_id": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "alias",
+                                  "food_id"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "additionalProperties": false
@@ -24409,7 +25975,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -24459,7 +26024,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -24509,7 +26073,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -24580,7 +26143,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -24630,7 +26192,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -24761,7 +26322,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -24925,7 +26485,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -24975,7 +26534,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -26594,7 +28152,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -26644,7 +28201,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -26726,7 +28282,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -26818,6 +28373,11 @@
                   "properties": {
                     "reply": {
                       "type": "string"
+                    },
+                    "menu_updated_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
                     "proposals": {
                       "type": "object",
@@ -26936,18 +28496,25 @@
                                   "type": "string"
                                 },
                                 "dish_role": {
-                                  "default": "mixed",
-                                  "type": "string",
-                                  "enum": [
-                                    "meat",
-                                    "vegetable",
-                                    "mixed",
-                                    "soup",
-                                    "staple",
-                                    "cold_dish",
-                                    "dessert",
-                                    "drink",
-                                    "condiment"
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "meat",
+                                        "vegetable",
+                                        "mixed",
+                                        "soup",
+                                        "staple",
+                                        "cold_dish",
+                                        "dessert",
+                                        "drink",
+                                        "condiment"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
                                   ]
                                 },
                                 "prep_minutes": {
@@ -26977,10 +28544,17 @@
                                   ]
                                 },
                                 "servings": {
-                                  "default": 2,
-                                  "type": "integer",
-                                  "minimum": 1,
-                                  "maximum": 9007199254740991
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
                                 "seasons": {
                                   "default": [],
@@ -27039,6 +28613,7 @@
                                 },
                                 "photos": {
                                   "default": [],
+                                  "maxItems": 5,
                                   "type": "array",
                                   "items": {
                                     "type": "object",
@@ -27401,7 +28976,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -27451,7 +29025,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -27501,7 +29074,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -27647,7 +29219,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -27793,7 +29364,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -27843,7 +29413,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -27987,7 +29556,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -28037,7 +29605,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -28108,7 +29675,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -28158,7 +29724,6 @@
                         "VALIDATION_ERROR",
                         "SEED_ALIAS_PROTECTED",
                         "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
                         "UNAUTHORIZED",
                         "FAMILY_REQUIRED",
                         "FORBIDDEN",
@@ -28221,198 +29786,6 @@
         "responses": {
           "200": {
             "description": "Default Response"
-          }
-        }
-      }
-    },
-    "/api/backup/restore": {
-      "post": {
-        "tags": [
-          "backup"
-        ],
-        "responses": {
-          "200": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "restored_tables": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 9007199254740991
-                      }
-                    },
-                    "restored_photos": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
-                    }
-                  },
-                  "required": [
-                    "restored_tables",
-                    "restored_photos"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "enum": [
-                        "VALIDATION_ERROR",
-                        "SEED_ALIAS_PROTECTED",
-                        "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
-                        "UNAUTHORIZED",
-                        "FAMILY_REQUIRED",
-                        "FORBIDDEN",
-                        "ALREADY_IN_FAMILY",
-                        "INVITATION_EXPIRED",
-                        "NOT_FOUND",
-                        "VERSION_CONFLICT",
-                        "IDEMPOTENCY_CONFLICT",
-                        "SHARE_EXPIRED",
-                        "PAYLOAD_TOO_LARGE",
-                        "FETCH_BLOCKED",
-                        "EXTRACTION_FAILED",
-                        "RATE_LIMITED",
-                        "FETCH_TIMEOUT",
-                        "LLM_NOT_CONFIGURED",
-                        "LLM_UNAVAILABLE",
-                        "INTERNAL_ERROR"
-                      ]
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "field": {
-                      "type": "string"
-                    },
-                    "current": {}
-                  },
-                  "required": [
-                    "code",
-                    "message"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "enum": [
-                        "VALIDATION_ERROR",
-                        "SEED_ALIAS_PROTECTED",
-                        "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
-                        "UNAUTHORIZED",
-                        "FAMILY_REQUIRED",
-                        "FORBIDDEN",
-                        "ALREADY_IN_FAMILY",
-                        "INVITATION_EXPIRED",
-                        "NOT_FOUND",
-                        "VERSION_CONFLICT",
-                        "IDEMPOTENCY_CONFLICT",
-                        "SHARE_EXPIRED",
-                        "PAYLOAD_TOO_LARGE",
-                        "FETCH_BLOCKED",
-                        "EXTRACTION_FAILED",
-                        "RATE_LIMITED",
-                        "FETCH_TIMEOUT",
-                        "LLM_NOT_CONFIGURED",
-                        "LLM_UNAVAILABLE",
-                        "INTERNAL_ERROR"
-                      ]
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "field": {
-                      "type": "string"
-                    },
-                    "current": {}
-                  },
-                  "required": [
-                    "code",
-                    "message"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "enum": [
-                        "VALIDATION_ERROR",
-                        "SEED_ALIAS_PROTECTED",
-                        "SEED_RECIPE_PROTECTED",
-                        "BACKUP_INVALID",
-                        "UNAUTHORIZED",
-                        "FAMILY_REQUIRED",
-                        "FORBIDDEN",
-                        "ALREADY_IN_FAMILY",
-                        "INVITATION_EXPIRED",
-                        "NOT_FOUND",
-                        "VERSION_CONFLICT",
-                        "IDEMPOTENCY_CONFLICT",
-                        "SHARE_EXPIRED",
-                        "PAYLOAD_TOO_LARGE",
-                        "FETCH_BLOCKED",
-                        "EXTRACTION_FAILED",
-                        "RATE_LIMITED",
-                        "FETCH_TIMEOUT",
-                        "LLM_NOT_CONFIGURED",
-                        "LLM_UNAVAILABLE",
-                        "INTERNAL_ERROR"
-                      ]
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "field": {
-                      "type": "string"
-                    },
-                    "current": {}
-                  },
-                  "required": [
-                    "code",
-                    "message"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
           }
         }
       }

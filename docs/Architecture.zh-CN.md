@@ -11,7 +11,7 @@ English: [Architecture.md](Architecture.md)
 | --- | --- | --- |
 | API 服务 | Fastify 5（`trustProxy: true`） | 快、schema 优先，官方插件覆盖 CORS、multipart、swagger；单 Node 进程独占数据 |
 | 前端 | Next.js（App Router）+ TanStack Query | 客户端应用调用 API；SSR 仅用于需要 OG 标签的公开分享页（`/s/[token]`） |
-| 样式 | Tailwind CSS v4 + DaisyUI 5 | CSS 优先 `@plugin "daisyui/theme"` 变量体系，`--depth: 0` 实现无阴影纸感层次 |
+| 样式 | Tailwind CSS v4 + DaisyUI 5 | 主题切换器与生成 CSS 的 `app/theme-plugin.mjs` 共用 `apps/web/src/themes.ts` 中的主题定义 |
 | 语言 | TypeScript strict，全栈一致 | 从数据库行到 UI 的单一类型体系 |
 | 数据库 | SQLite（`better-sqlite3`）+ Drizzle ORM | 家庭规模数据；WAL + 外键 + 短事务；`drizzle-kit` SQL 迁移 + FTS5 搜索 |
 | 认证 | Better Auth（Drizzle 适配器，Fastify 挂载） | 邮箱密码 + httpOnly 会话；CLI 生成 Drizzle 表（`users`、`sessions`、`accounts`、`verifications`） |
@@ -78,9 +78,9 @@ SQLite 在事务内部会静默忽略 `PRAGMA foreign_keys = OFF`（导致 Drizz
 | `recipe_ingredients` | id, recipe_id 外键, food_id 可空外键, raw_name, raw_amount_text, raw_unit, grams 可空, group_label, optional | `grams` 无法换算时完整保留原始用量文本 |
 | `recipes_fts` | 虚拟表 `fts5(name, ingredients_text, steps_text, tags_text, tokenize='trigram')` | 触发器同步；处理 `>=3` 字符子串检索 |
 | `recipe_photos` | id, recipe_id 外键, webp_path, thumb_path, sort | 文件存于 `data/photos/`，绝不存 DB blob |
-| `menus` | id, date UNIQUE, status (`draft` \| `pinned`), current_version, servings_scale, updated_at | 每日唯一主记录；支持待客份量缩放 |
+| `menus` | id, family_id 外键, date, status (`draft` \| `pinned`), current_version, servings_scale, updated_at | unique(`family_id`, `date`)；支持待客份量缩放 |
 | `meal_plans` | id, menu_id 外键, slot, recipe_id 外键, sort, servings_override 可空 | unique(`menu_id`, `slot`, `recipe_id`) |
-| `menu_versions` | id, menu_id 外键, version, snapshot JSON, created_at | unique(`menu_id`, `version`)；一旦分享即不可变 |
+| `menu_versions` | id, menu_id 外键, version, snapshot JSON, created_at | unique(`menu_id`, `version`)；快照创建后即不可变 |
 | `shopping_checks` | date, food_key, checked, client_ts, updated_by | 主键(`date`, `food_key`)；按单调 `client_ts` 合并勾选 |
 | `meal_logs` | id, member_id, name, recipe_id 可空外键, date, meal, servings_eaten, rating, note, nutrition_snapshot JSON | 菜谱删除 → `SET NULL`；快照保留 |
 | `log_batches` | request_id 主键, fingerprint, created_at | 用餐记录与草稿确认的幂等去重 |
@@ -112,7 +112,8 @@ GET/POST/PUT/DELETE  /api/capture/drafts[/:id]
 GET/POST/DELETE      /api/foods/aliases           用户习得的食材与单位别名
 GET                  /api/menu/:date              当日菜单与版本元数据
 POST                 /api/menu/:date/generate     mode=smart|random|balanced
-PUT                  /api/menu/:date              缩放份量 / 编辑槽位（校验 updated_at → 409）
+PUT                  /api/menu/:date              创建菜单 / 缩放份量 / 编辑槽位
+DELETE               /api/menu/:date              查询参数 updated_at
 POST                 /api/menu/:date/pin|swap
 GET/PUT              /api/menu/:date/share        创建/轮换/撤销分享链接
 GET                  /api/shopping/:date          按分区合并购物清单 + 储藏预勾
@@ -124,7 +125,7 @@ GET/POST/PATCH/DEL   /api/memories[/:id]          查看、确认、启停、删
 GET                  /api/nutrition/estimate?recipe_id=
 POST                 /api/assistant/chat          提议以校验后的草稿返回
 GET                  /api/assistant/status        当前模式，不含凭证
-POST                 /api/backup/export|restore   流式归档备份与恢复（恢复上限 500 MB）
+POST                 /api/backup/export           流式导出可移植归档
 ALL                  /api/auth/*                  Better Auth 处理器（隔离默认 JSON 解析器）
 GET                  /api/health
 ```
@@ -137,6 +138,12 @@ GET                  /api/health
 
 错误统一为 `{ code, message, field? }`；可变实体并发冲突返回 `409` 及最新服务端快照；采集管道要么
 返回通过校验的预览，要么返回具名失败原因。
+
+菜单 PUT 和生成请求仅在创建菜单时省略 `updated_at`。编辑、重新生成、固定、换菜和删除均须传入当前
+`updated_at`。版本不匹配时返回 `409 VERSION_CONFLICT`，`current` 为最新菜单或 `null`。
+生成与 AI 换菜在调用模型前和写入事务中各校验一次版本。
+
+回顾的 `end_date` 和助手的 `context_date` 默认取家庭 IANA `timezone` 下的当天日期。
 
 ## 5. 推荐管道
 
@@ -164,7 +171,8 @@ candidates = 可入餐菜谱（排除 condiment 调味料与含酒精 drink 角�
 ```
 
 不变量：先过滤后搭配，过滤规则不交给模型放宽；搭配器只能从过滤后的候选池中选菜；均衡打分
-由服务端基于标准食材确定性计算；候选为空则原样返回空集；每条结果均携带 `reasons[]`。
+由服务端基于标准食材确定性计算；每条结果均携带 `reasons[]`。若过滤后候选池为空，生成接口返回
+`422 VALIDATION_ERROR`，附 `field: "constraints"` 和 `unsatisfied_constraints`，不调用模型，也不写入菜单。
 
 搭配器位于 `packages/domain/generation/`——针对过滤后候选池的纯提示词构建与校验函数，
 可用桩 LLM 调用器测试。降级为纯 AI：未配置凭据返回 `503 LLM_NOT_CONFIGURED`，传输或
@@ -177,6 +185,10 @@ schema 校验失败返回 `502 LLM_UNAVAILABLE`；不存在基于规则的兜底
 `rehydration_factor` > 缺失）→ 每 100g 参考查询（`kcal`、`protein`、`carbs`、`fat`、`sodium_mg`；
 包装标签仅允许覆盖 `kcal`）→ 全菜谱累加（含生抽、豆瓣酱、食用油与盐）→ 按 `servings` 均分 →
 记录时刻冻结快照 × `servings_eaten`。
+
+回顾仅根据用餐快照统计 `dish_role` 次数并汇总 `pagoda_grams`。修改食用份量时按比例缩放营养值和克数，
+不改变菜品角色。旧记录或仅有菜名的记录缺少相应数据时，分别计入 `missing_dish_role_logs_count` 和
+`missing_pagoda_logs_count`。没有任何食物组克数时，`pagoda_coverage` 为 `[]`。
 
 `scripts/build-nutrition-reference.ts` 从锁定的数字化《中国食物成分表（标准版第 6 版）》条目（中式食材
 与调味品优先）加 *USDA FoodData Central Foundation Foods* 生成参考库，每行保留 `source_code` 与
@@ -232,25 +244,30 @@ The Unlicense），经确定性目录映射表赋予 `dish_role`，将公式/区
   （兼容 iOS 18.4+ 主屏幕 Web App），并在 `visibilitychange` 回到前台时自动重连。
 - 并发边界：整单编辑（`recipes`、`menus`、`settings`）要求在线并校验 `updated_at`，
   杜绝家庭成员间静默覆盖。
-- 对外分享：可用时走 `navigator.share({ title, url })`，否则生成带过期时间的 `/s/[token]` 链接，
-  由 Next 经 `INTERNAL_API_URL` 服务端渲染聊天 OG 预览卡；公开快照仅暴露锁定的 `menu_versions`
-  负载及关联菜谱。
+- 对外分享：可用时走 `navigator.share({ title, url })`，否则生成可选过期时间的 `/s/[token]` 链接，
+  由 Next 经 `INTERNAL_API_URL` 服务端渲染聊天 OG 预览卡。固定或分享时为当前版本创建一次快照，
+  草稿也可分享。编辑、重新生成或换菜都会递增 `current_version`，仅已固定的菜单自动为每个新版本
+  创建快照。已有链接仍指向原快照。
 
 ## 10. 部署与运维
 
 - 单一反向代理终结 TLS 并映射同一站点：`/` → Next（`next start`），`/api` → Fastify
   （`trustProxy: true`）。`data/` 挂载持久化卷，健康检查位于 `/api/health`。
 - 认证引导完成前仅绑定回环地址。
-- 定时任务（`node-cron`）：按首个家庭设置的 IANA `timezone` 触发，并由 `job_runs` 台账保证进程重启不重跑、
-  不漏跑每日任务。
+- 定时备份：`node-cron` 按首个家庭的 IANA `timezone` 在每日 03:30 触发。
+  `job_runs` 按同一时区的日期跳过已成功的任务。
 - 备份与恢复：
-  1. 每日在线 SQLite 热快照：通过 `VACUUM INTO`（或 `better-sqlite3` `.backup()`）写入 `data/backups/`，
+  1. 每日在线 SQLite 热快照：通过 `better-sqlite3` 的 `.backup()` 写入数据库同级的 `backups/` 目录，
      在 WAL 读写并发下保持快照一致。
   2. 可移植版本归档（`scripts/backup.ts` 与 `/api/backup/export`）：将带 schema 版本号的 JSON 与
      `data/photos/` 打包为 `.tar.zst`/`.zip`（HTTP 导出）或 `.tar.gz`（CLI 默认，按输出文件扩展名推断格式），
-     CLI 导出拒绝覆盖已有文件。HTTP 流式恢复
-     （`/api/backup/restore`，上限 500 MB）先解压至临时暂存目录，在临时 SQLite 事务中完成图片哈希、
-     Drizzle 版本兼容性与外键完整性校验后，再原子替换生效。
+     CLI 导出拒绝覆盖已有文件。
+  3. 仅支持离线恢复，无 HTTP 恢复接口。先停止 API 和所有数据库写入进程，等待备份结束，再在仓库根目录运行
+     `npm run backup -- restore <archive> --service-stopped`。`DATABASE_PATH` 和 `PHOTOS_DIR` 须与服务一致，
+     默认分别为 `data/menu_today.db` 和 `data/photos`。CLI 暂存不超过 500 MiB 的归档，校验迁移哈希、
+     表数据、照片哈希和 SQLite 完整性后才替换数据库和照片。
+     原文件保存在数据库同级的 `backups/pre-restore-*` 目录，替换失败时尝试回滚。
+     若 `<DATABASE_PATH>.restore-pending` 仍存在，保持停写，按该文件中的路径恢复数据库和照片后再删除标记并重启。
 - 密钥（`AUTH_SECRET`、可选 `FDC_API_KEY`、可选 LLM 配置）仅存于环境变量，绝不写入日志、状态接口或备份。
 
 ## 11. 测试
@@ -275,7 +292,7 @@ The Unlicense），经确定性目录映射表赋予 `dish_role`，将公式/区
 - Better Auth 会话采用 httpOnly、`SameSite=Lax`、`Secure` Cookie，生产环境同源部署，显式校验
   `trustedOrigins`，开发环境 CORS 仅限 `localhost`。
 - 所有 HTTP、采集、备份与模型输出边界均经严格 Zod v4 schema 校验。
-- 公开 `/s/[token]` 路由只读、高熵 token 门控、带过期时间，且严格限制在冻结的 `menu_versions` 快照。
+- 公开 `/s/[token]` 路由只读、高熵 token 门控、可设过期时间，且严格限制在冻结的 `menu_versions` 快照。
 - SSRF 与不可信 HTML 防护：`undici` `connect.lookup` 在建连时刻锁定并拦截所有内网/回环/链路本地/元数据
   IP（覆盖首跳与手动重定向各跳）；抓取内容按不可信数据解析净化，绝不作为原始 HTML 渲染。
 - `data/photos/` 下文件名全为内容哈希，文件路径零用户输入；归档解压在暂存目录校验路径穿越（zip-slip）

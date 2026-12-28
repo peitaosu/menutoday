@@ -258,10 +258,10 @@ export function mapModelOutputToPreview(
     recipe: {
       name: model.name,
       description: model.description,
-      dish_role: model.dish_role ?? "mixed",
+      dish_role: model.dish_role,
       prep_minutes: model.prep_minutes,
       cook_minutes: model.cook_minutes,
-      servings: model.servings ?? 2,
+      servings: model.servings,
       seasons: [],
       tags: model.tags,
       steps,
@@ -273,7 +273,11 @@ export function mapModelOutputToPreview(
     },
     ingredients: model.ingredients.map((ing) => canonicalizeIngredient(ing, matcherCtx)),
     ai_completed_fields: Array.from(aiCompleted).sort(),
-    can_save_recipe: model.name.length > 0 && steps.length >= 1
+    can_save_recipe:
+      model.name.length > 0 &&
+      steps.length >= 1 &&
+      model.dish_role !== null &&
+      model.servings !== null
   };
 }
 

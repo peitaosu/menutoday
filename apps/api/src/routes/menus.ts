@@ -1,13 +1,10 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { and, eq, inArray } from "drizzle-orm";
-import { ulid } from "ulid";
 import {
   mealPlans,
   memories,
-  menus,
-  menuVersions,
   pantry,
   shoppingChecks
 } from "@menu-today/db";
@@ -17,7 +14,9 @@ import {
   fetchOpenMeteoTemperature,
   getSeasonForDate,
   LocalDateSchema,
+  MenuDeleteQuerySchema,
   MenuDetailSchema,
+  MenuGenerateConstraintErrorSchema,
   MenuGenerateInputSchema,
   MenuGenerateResponseSchema,
   MenuGetResponseSchema,
@@ -30,11 +29,11 @@ import {
   ShoppingChecksSyncResponseSchema,
   ShoppingListResponseSchema,
   shouldApplyShoppingCheck,
-  type AiMenuPick,
-  type MealSlot
+  type MealSlot,
+  type MenuUpdateInput,
+  type RecommendationReason
 } from "@menu-today/domain";
 import {
-  buildMenuVersionSnapshot,
   loadMenuDetailByDate,
   loadNutritionContext,
   loadRecentRecipeIds,
@@ -47,6 +46,7 @@ import {
   type AppRuntime
 } from "../context.js";
 import { readLlmConfig } from "../llm.js";
+import { checkMenuRevision, createMenuWriter, type MenuWriteError } from "../menu-write.js";
 
 const ALL_SLOTS: MealSlot[] = ["breakfast", "lunch", "dinner"];
 
@@ -54,11 +54,25 @@ function aiReason(label: string) {
   return { code: "ai" as const, points: 0, label };
 }
 
+function sendMenuWriteError(reply: FastifyReply, result: MenuWriteError) {
+  if (result.error === "not_found") {
+    return sendApiError(reply, 404, "NOT_FOUND", "Menu or slot dish not found.");
+  }
+  return sendApiError(
+    reply,
+    409,
+    "VERSION_CONFLICT",
+    "Menu was modified by another family member.",
+    { field: "updated_at", current: result.current }
+  );
+}
+
 export async function registerMenuRoutes(
   app: FastifyInstance,
   runtime: AppRuntime
 ): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  const writeMenu = createMenuWriter(runtime);
 
   r.get(
     "/api/menu/:date",
@@ -102,6 +116,7 @@ export async function registerMenuRoutes(
           200: MenuGenerateResponseSchema,
           401: ApiErrorSchema,
           409: ApiErrorSchema,
+          422: MenuGenerateConstraintErrorSchema,
           502: ApiErrorSchema,
           503: ApiErrorSchema
         }
@@ -111,15 +126,9 @@ export async function registerMenuRoutes(
       const ctx = await requireFamilyMember(runtime.auth, runtime.db, req, reply);
       if (!ctx) return;
 
-      const llmConfig = readLlmConfig();
-      if (!llmConfig) {
-        return sendApiError(
-          reply,
-          503,
-          "LLM_NOT_CONFIGURED",
-          "AI 菜单生成未开启，需要管理员完成 LLM 配置后才能使用。"
-        );
-      }
+      const change = { kind: "edit" as const, updated_at: req.body.updated_at, servings_scale: req.body.servings_scale };
+      const state = checkMenuRevision(runtime.db, ctx, req.params.date, change);
+      if ("error" in state) return sendMenuWriteError(reply, state);
 
       const { settings } = loadSettingsRow(runtime.db, ctx.familyId);
       const nutCtx = loadNutritionContext(runtime.db);
@@ -131,6 +140,33 @@ export async function registerMenuRoutes(
         ctx.familyId,
         ctx.visibleUserIds
       );
+      const { eligible, unsatisfied } = applyHardFilters({
+        candidates,
+        foodsById: nutCtx.foodsById,
+        recentRecipeIds: recentIds,
+        settings,
+        useUpFoodIds: req.body.use_up_food_ids,
+        maxCookMinutesOverride: req.body.max_cook_minutes_override
+      });
+      if (eligible.length === 0) {
+        return reply.status(422).send({
+          code: "VALIDATION_ERROR",
+          field: "constraints",
+          message: "No eligible recipes match the active constraints. Add recipes or relax the constraints.",
+          unsatisfied_constraints: unsatisfied
+        });
+      }
+
+      const llmConfig = readLlmConfig();
+      if (!llmConfig) {
+        return sendApiError(
+          reply,
+          503,
+          "LLM_NOT_CONFIGURED",
+          "AI 菜单生成未开启，需要管理员完成 LLM 配置后才能使用。"
+        );
+      }
+
       const pantryRows = runtime.db
         .select()
         .from(pantry)
@@ -157,189 +193,56 @@ export async function registerMenuRoutes(
       }
 
       const targetSlots = req.body.slots ?? ALL_SLOTS;
-      const scale = req.body.servings_scale ?? 1.0;
-
-      const { eligible, unsatisfied } = applyHardFilters({
-        candidates,
-        foodsById: nutCtx.foodsById,
-        recentRecipeIds: recentIds,
-        settings,
-        useUpFoodIds: req.body.use_up_food_ids,
-        maxCookMinutesOverride: req.body.max_cook_minutes_override
-      });
-
-      let picks: Partial<Record<MealSlot, AiMenuPick[]>> = {};
-      let rationale = "";
-      if (eligible.length > 0) {
-        try {
-          const composition = await runAiMenuComposition({
-            eligible,
-            pantryFoodIds,
-            context: {
-              date: req.params.date,
-              mode: req.body.mode,
-              slots: targetSlots,
-              season: getSeasonForDate(
-                req.params.date,
-                settings.location?.latitude ?? null
-              ),
-              weatherTempC: weather?.temperature_c ?? null,
-              servingsScale: scale,
-              kcalTarget: settings.kcal_target,
-              adultEquivalentFactor: settings.adult_equivalent_factor,
-              pantryNames: pantryRows.map((p) => p.name),
-              useUpFoodNames: (req.body.use_up_food_ids ?? []).map(
-                (id) => nutCtx.foodsById.get(id)?.name ?? id
-              ),
-              activeMemories,
-              recentSummary: `avoid_days=${settings.avoid_days}, recent_count=${recentIds.size}`
-            },
-            llmConfig,
-            fetchImpl: runtime.llmFetchImpl
-          });
-          picks = composition.slots;
-          rationale = composition.rationale;
-        } catch (err) {
-          req.log.error(
-            { err: err instanceof Error ? err.message : err },
-            "menu generation LLM call failed"
-          );
-          return sendApiError(
-            reply,
-            502,
-            "LLM_UNAVAILABLE",
-            "AI 菜单生成暂时不可用，请稍后再试。"
-          );
-        }
-      }
-
-      const now = new Date().toISOString();
-      let conflict = false;
-
-      const txn = runtime.sqlite.transaction(() => {
-        const existing = runtime.db
-          .select()
-          .from(menus)
-          .where(and(eq(menus.familyId, ctx.familyId), eq(menus.date, req.params.date)))
-          .get();
-
-        if (existing) {
-          if (req.body.updated_at && existing.updatedAt !== req.body.updated_at) {
-            conflict = true;
-            return;
-          }
-          const nextVersion =
-            existing.status === "pinned"
-              ? existing.currentVersion + 1
-              : existing.currentVersion;
-          runtime.db
-            .update(menus)
-            .set({
-              currentVersion: nextVersion,
-              servingsScale: req.body.servings_scale ?? existing.servingsScale,
-              updatedBy: ctx.member.id,
-              updatedAt: now
-            })
-            .where(eq(menus.id, existing.id))
-            .run();
-
-          for (const slot of targetSlots) {
-            runtime.db
-              .delete(mealPlans)
-              .where(
-                and(eq(mealPlans.menuId, existing.id), eq(mealPlans.slot, slot))
-              )
-              .run();
-
-            const items = picks[slot] ?? [];
-            for (let i = 0; i < items.length; i++) {
-              const item = items[i];
-              if (!item) continue;
-              runtime.db
-                .insert(mealPlans)
-                .values({
-                  id: ulid(),
-                  menuId: existing.id,
-                  slot,
-                  recipeId: item.candidate.id,
-                  sort: i,
-                  servingsOverride: null,
-                  reasons: JSON.stringify([aiReason(item.reason)])
-                })
-                .run();
-            }
-          }
-        } else {
-          const menuId = ulid();
-          runtime.db
-            .insert(menus)
-            .values({
-              id: menuId,
-              familyId: ctx.familyId,
-              date: req.params.date,
-              status: "draft",
-              currentVersion: 1,
-              servingsScale: scale,
-              pinnedAt: null,
-              updatedBy: ctx.member.id,
-              updatedAt: now
-            })
-            .run();
-
-          for (const slot of targetSlots) {
-            const items = picks[slot] ?? [];
-            for (let i = 0; i < items.length; i++) {
-              const item = items[i];
-              if (!item) continue;
-              runtime.db
-                .insert(mealPlans)
-                .values({
-                  id: ulid(),
-                  menuId,
-                  slot,
-                  recipeId: item.candidate.id,
-                  sort: i,
-                  servingsOverride: null,
-                  reasons: JSON.stringify([aiReason(item.reason)])
-                })
-                .run();
-            }
-          }
-        }
-      });
-
-      txn.immediate();
-
-      if (conflict) {
-        const current = loadMenuDetailByDate(
-          runtime.db,
-          req.params.date,
-          settings,
-          ctx.familyId,
-          ctx.visibleUserIds,
-          nutCtx
+      let composition;
+      try {
+        composition = await runAiMenuComposition({
+          eligible,
+          pantryFoodIds,
+          context: {
+            date: req.params.date,
+            mode: req.body.mode,
+            slots: targetSlots,
+            season: getSeasonForDate(req.params.date, settings.location?.latitude ?? null),
+            weatherTempC: weather?.temperature_c ?? null,
+            servingsScale: req.body.servings_scale ?? state.row?.servingsScale ?? 1,
+            kcalTarget: settings.kcal_target,
+            adultEquivalentFactor: settings.adult_equivalent_factor,
+            pantryNames: pantryRows.map((p) => p.name),
+            useUpFoodNames: (req.body.use_up_food_ids ?? []).map(
+              (id) => nutCtx.foodsById.get(id)?.name ?? id
+            ),
+            activeMemories,
+            recentSummary: `avoid_days=${settings.avoid_days}, recent_count=${recentIds.size}`
+          },
+          llmConfig,
+          fetchImpl: runtime.llmFetchImpl
+        });
+      } catch (err) {
+        req.log.error(
+          { err: err instanceof Error ? err.message : err },
+          "menu generation LLM call failed"
         );
         return sendApiError(
           reply,
-          409,
-          "VERSION_CONFLICT",
-          "Menu was modified by another family member.",
-          { field: "updated_at", current }
+          502,
+          "LLM_UNAVAILABLE",
+          "AI 菜单生成暂时不可用，请稍后再试。"
         );
       }
 
-      const menu = loadMenuDetailByDate(
-        runtime.db,
-        req.params.date,
-        settings,
-        ctx.familyId,
-        ctx.visibleUserIds,
-        nutCtx
-      )!;
+      const slots: MenuUpdateInput["slots"] = {};
+      for (const slot of targetSlots) {
+        slots[slot] = composition.slots[slot]!.map(({ candidate, reason }) => ({
+          recipe_id: candidate.id,
+          reasons: [aiReason(reason)]
+        }));
+      }
+      const result = writeMenu(ctx, req.params.date, { ...change, slots }, nutCtx);
+      if ("error" in result) return sendMenuWriteError(reply, result);
       return {
-        menu,
+        menu: result.menu!,
         unsatisfied_constraints: unsatisfied,
-        rationale
+        rationale: composition.rationale
       };
     }
   );
@@ -362,109 +265,9 @@ export async function registerMenuRoutes(
       const ctx = await requireFamilyMember(runtime.auth, runtime.db, req, reply);
       if (!ctx) return;
 
-      const { settings } = loadSettingsRow(runtime.db, ctx.familyId);
-      const now = new Date().toISOString();
-      let conflict = false;
-
-      const txn = runtime.sqlite.transaction(() => {
-        const existing = runtime.db
-          .select()
-          .from(menus)
-          .where(and(eq(menus.familyId, ctx.familyId), eq(menus.date, req.params.date)))
-          .get();
-
-        let menuId: string;
-        if (existing) {
-          if (req.body.updated_at && existing.updatedAt !== req.body.updated_at) {
-            conflict = true;
-            return;
-          }
-          menuId = existing.id;
-          const nextVersion =
-            existing.status === "pinned"
-              ? existing.currentVersion + 1
-              : existing.currentVersion;
-          runtime.db
-            .update(menus)
-            .set({
-              servingsScale: req.body.servings_scale ?? existing.servingsScale,
-              currentVersion: nextVersion,
-              updatedBy: ctx.member.id,
-              updatedAt: now
-            })
-            .where(eq(menus.id, menuId))
-            .run();
-        } else {
-          menuId = ulid();
-          runtime.db
-            .insert(menus)
-            .values({
-              id: menuId,
-              familyId: ctx.familyId,
-              date: req.params.date,
-              status: "draft",
-              currentVersion: 1,
-              servingsScale: req.body.servings_scale ?? 1.0,
-              pinnedAt: null,
-              updatedBy: ctx.member.id,
-              updatedAt: now
-            })
-            .run();
-        }
-
-        if (req.body.slots) {
-          for (const slot of ALL_SLOTS) {
-            const slotItems = req.body.slots[slot];
-            if (!slotItems) continue;
-            runtime.db
-              .delete(mealPlans)
-              .where(
-                and(eq(mealPlans.menuId, menuId), eq(mealPlans.slot, slot))
-              )
-              .run();
-
-            const seen = new Set<string>();
-            for (let i = 0; i < slotItems.length; i++) {
-              const item = slotItems[i];
-              if (!item || seen.has(item.recipe_id)) continue;
-              seen.add(item.recipe_id);
-              runtime.db
-                .insert(mealPlans)
-                .values({
-                  id: ulid(),
-                  menuId,
-                  slot,
-                  recipeId: item.recipe_id,
-                  sort: i,
-                  servingsOverride: item.servings_override ?? null,
-                  reasons: JSON.stringify(item.reasons ?? [])
-                })
-                .run();
-            }
-          }
-        }
-      });
-
-      txn.immediate();
-
-      if (conflict) {
-        const current = loadMenuDetailByDate(
-          runtime.db,
-          req.params.date,
-          settings,
-          ctx.familyId,
-          ctx.visibleUserIds
-        );
-        return sendApiError(
-          reply,
-          409,
-          "VERSION_CONFLICT",
-          "Menu was modified by another family member.",
-          { field: "updated_at", current }
-        );
-      }
-
-      return loadMenuDetailByDate(runtime.db, req.params.date, settings, ctx.familyId, ctx.visibleUserIds)!;
+      const result = writeMenu(ctx, req.params.date, { ...req.body, kind: "edit" }, loadNutritionContext(runtime.db));
+      if ("error" in result) return sendMenuWriteError(reply, result);
+      return result.menu!;
     }
   );
 
@@ -487,85 +290,9 @@ export async function registerMenuRoutes(
       const ctx = await requireFamilyMember(runtime.auth, runtime.db, req, reply);
       if (!ctx) return;
 
-      const { settings } = loadSettingsRow(runtime.db, ctx.familyId);
-      const nutCtx = loadNutritionContext(runtime.db);
-      const now = new Date().toISOString();
-
-      const txn = runtime.sqlite.transaction((): "not_found" | "conflict" | "ok" => {
-        const existing = runtime.db
-          .select()
-          .from(menus)
-          .where(and(eq(menus.familyId, ctx.familyId), eq(menus.date, req.params.date)))
-          .get();
-
-        if (!existing) {
-          return "not_found";
-        }
-        if (existing.updatedAt !== req.body.updated_at) {
-          return "conflict";
-        }
-
-        const pinnedAt = existing.pinnedAt ?? now;
-        runtime.db
-          .update(menus)
-          .set({
-            status: "pinned",
-            pinnedAt,
-            updatedBy: ctx.member.id,
-            updatedAt: now
-          })
-          .where(eq(menus.id, existing.id))
-          .run();
-
-        const detail = loadMenuDetailByDate(
-          runtime.db,
-          req.params.date,
-          settings,
-          ctx.familyId,
-          ctx.visibleUserIds,
-          nutCtx
-        )!;
-        const snapshot = buildMenuVersionSnapshot(runtime.db, detail, ctx.visibleUserIds, nutCtx);
-
-        runtime.db
-          .insert(menuVersions)
-          .values({
-            id: ulid(),
-            menuId: existing.id,
-            version: existing.currentVersion,
-            snapshot: JSON.stringify(snapshot),
-            createdBy: ctx.member.id,
-            createdAt: now
-          })
-          .onConflictDoNothing()
-          .run();
-        return "ok";
-      });
-
-      const outcome = txn.immediate();
-
-      if (outcome === "not_found") {
-        return sendApiError(reply, 404, "NOT_FOUND", "Menu not found.");
-      }
-      if (outcome === "conflict") {
-        const current = loadMenuDetailByDate(
-          runtime.db,
-          req.params.date,
-          settings,
-          ctx.familyId,
-          ctx.visibleUserIds,
-          nutCtx
-        );
-        return sendApiError(
-          reply,
-          409,
-          "VERSION_CONFLICT",
-          "Menu was modified by another family member.",
-          { field: "updated_at", current }
-        );
-      }
-
-      return loadMenuDetailByDate(runtime.db, req.params.date, settings, ctx.familyId, ctx.visibleUserIds, nutCtx)!;
+      const result = writeMenu(ctx, req.params.date, { ...req.body, kind: "pin" }, loadNutritionContext(runtime.db));
+      if ("error" in result) return sendMenuWriteError(reply, result);
+      return result.menu!;
     }
   );
 
@@ -591,20 +318,16 @@ export async function registerMenuRoutes(
       const ctx = await requireFamilyMember(runtime.auth, runtime.db, req, reply);
       if (!ctx) return;
 
-      const { settings } = loadSettingsRow(runtime.db, ctx.familyId);
       const nutCtx = loadNutritionContext(runtime.db);
-      const now = new Date().toISOString();
-      const weather = settings.location
-        ? await fetchOpenMeteoTemperature(
-            settings.location.latitude,
-            settings.location.longitude
-          )
-        : null;
-
       let replacementId = req.body.with_recipe_id;
-      let replacementReasons: unknown[] = [];
+      let replacementReasons: RecommendationReason[] = [];
 
       if (!replacementId) {
+        const state = checkMenuRevision(runtime.db, ctx, req.params.date, {
+          kind: "swap",
+          updated_at: req.body.updated_at
+        });
+        if ("error" in state) return sendMenuWriteError(reply, state);
         const llmConfig = readLlmConfig();
         if (!llmConfig) {
           return sendApiError(
@@ -615,19 +338,10 @@ export async function registerMenuRoutes(
           );
         }
 
-        const existing = runtime.db
-          .select()
-          .from(menus)
-          .where(and(eq(menus.familyId, ctx.familyId), eq(menus.date, req.params.date)))
-          .get();
-        if (!existing) {
-          return sendApiError(reply, 404, "NOT_FOUND", "Menu or slot dish not found.");
-        }
-
         const slotPlans = runtime.db
           .select()
           .from(mealPlans)
-          .where(eq(mealPlans.menuId, existing.id))
+          .where(eq(mealPlans.menuId, state.row!.id))
           .all();
         const targetPlan = slotPlans.find(
           (p) =>
@@ -638,6 +352,7 @@ export async function registerMenuRoutes(
           return sendApiError(reply, 404, "NOT_FOUND", "Menu or slot dish not found.");
         }
 
+        const { settings } = loadSettingsRow(runtime.db, ctx.familyId);
         const allCurrentIds = new Set(slotPlans.map((p) => p.recipeId));
         const candidates = loadRecommendationCandidates(runtime.db, nutCtx, ctx.visibleUserIds);
         const recentIds = loadRecentRecipeIds(
@@ -684,6 +399,10 @@ export async function registerMenuRoutes(
           .filter((p) => p.id !== targetPlan.id)
           .map((p) => summaryMap.get(p.recipeId)?.name ?? p.recipeId);
 
+        const weather = settings.location
+          ? await fetchOpenMeteoTemperature(settings.location.latitude, settings.location.longitude)
+          : null;
+
         try {
           const pick = await runAiSwapPick({
             pool,
@@ -717,84 +436,14 @@ export async function registerMenuRoutes(
         }
       }
 
-      const txn = runtime.sqlite.transaction((): "not_found" | "conflict" | "ok" => {
-        const existing = runtime.db
-          .select()
-          .from(menus)
-          .where(and(eq(menus.familyId, ctx.familyId), eq(menus.date, req.params.date)))
-          .get();
-
-        if (!existing) {
-          return "not_found";
-        }
-        if (existing.updatedAt !== req.body.updated_at) {
-          return "conflict";
-        }
-
-        const targetPlan = runtime.db
-          .select()
-          .from(mealPlans)
-          .where(eq(mealPlans.menuId, existing.id))
-          .all()
-          .find(
-            (p) =>
-              p.slot === req.body.slot &&
-              p.recipeId === req.body.replace_recipe_id
-          );
-        if (!targetPlan) {
-          return "not_found";
-        }
-
-        runtime.db
-          .update(mealPlans)
-          .set({
-            recipeId: replacementId,
-            reasons: JSON.stringify(replacementReasons)
-          })
-          .where(eq(mealPlans.id, targetPlan.id))
-          .run();
-
-        const nextVersion =
-          existing.status === "pinned"
-            ? existing.currentVersion + 1
-            : existing.currentVersion;
-
-        runtime.db
-          .update(menus)
-          .set({
-            currentVersion: nextVersion,
-            updatedBy: ctx.member.id,
-            updatedAt: now
-          })
-          .where(eq(menus.id, existing.id))
-          .run();
-        return "ok";
-      });
-
-      const outcome = txn.immediate();
-
-      if (outcome === "not_found") {
-        return sendApiError(reply, 404, "NOT_FOUND", "Menu or slot dish not found.");
-      }
-      if (outcome === "conflict") {
-        const current = loadMenuDetailByDate(
-          runtime.db,
-          req.params.date,
-          settings,
-          ctx.familyId,
-          ctx.visibleUserIds,
-          nutCtx
-        );
-        return sendApiError(
-          reply,
-          409,
-          "VERSION_CONFLICT",
-          "Menu was modified by another family member.",
-          { field: "updated_at", current }
-        );
-      }
-
-      return loadMenuDetailByDate(runtime.db, req.params.date, settings, ctx.familyId, ctx.visibleUserIds, nutCtx)!;
+      const result = writeMenu(ctx, req.params.date, {
+        ...req.body,
+        kind: "swap",
+        replacementId,
+        reasons: replacementReasons
+      }, nutCtx);
+      if ("error" in result) return sendMenuWriteError(reply, result);
+      return result.menu!;
     }
   );
 
@@ -804,10 +453,13 @@ export async function registerMenuRoutes(
       schema: {
         tags: ["menu"],
         params: z.object({ date: LocalDateSchema }),
+        querystring: MenuDeleteQuerySchema,
         response: {
           204: z.null(),
+          400: ApiErrorSchema,
           401: ApiErrorSchema,
-          404: ApiErrorSchema
+          404: ApiErrorSchema,
+          409: ApiErrorSchema
         }
       }
     },
@@ -815,23 +467,8 @@ export async function registerMenuRoutes(
       const ctx = await requireFamilyMember(runtime.auth, runtime.db, req, reply);
       if (!ctx) return;
 
-      const existing = runtime.db
-        .select({ id: menus.id })
-        .from(menus)
-        .where(and(eq(menus.familyId, ctx.familyId), eq(menus.date, req.params.date)))
-        .get();
-      if (!existing) {
-        return sendApiError(reply, 404, "NOT_FOUND", "Menu not found.");
-      }
-
-      runtime.sqlite.transaction(() => {
-        runtime.db
-          .delete(mealPlans)
-          .where(eq(mealPlans.menuId, existing.id))
-          .run();
-        runtime.db.delete(menus).where(eq(menus.id, existing.id)).run();
-      })();
-
+      const result = writeMenu(ctx, req.params.date, { ...req.query, kind: "delete" });
+      if ("error" in result) return sendMenuWriteError(reply, result);
       return reply.status(204).send(null);
     }
   );

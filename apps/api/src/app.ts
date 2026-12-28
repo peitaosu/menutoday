@@ -11,7 +11,8 @@ import {
   validatorCompiler,
   type ZodTypeProvider
 } from "fastify-type-provider-zod";
-import { openDatabase } from "@menu-today/db";
+import { openDatabase, type DatabaseContext } from "@menu-today/db";
+import { acquireDatabaseLock } from "@menu-today/db/backup";
 import { CaptureSessionStore } from "@menu-today/domain/capture";
 import { createAuth, registerAuthRoutes } from "./auth.js";
 import type { AppRuntime } from "./context.js";
@@ -60,7 +61,24 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<BuiltApp>
     process.env.PHOTOS_DIR ??
     path.resolve(process.cwd(), "data/photos");
 
-  const dbCtx = openDatabase(dbPath);
+  const lock = dbPath === ":memory:" ? undefined : acquireDatabaseLock(dbPath, "service");
+  let dbCtx: DatabaseContext | undefined;
+  try {
+    dbCtx = openDatabase(dbPath);
+    const built = await configureApp(options, dbCtx, photosDir);
+    built.app.addHook("onClose", async () => {
+      built.runtime.sqlite.close();
+      lock?.close();
+    });
+    return built;
+  } catch (error) {
+    dbCtx?.sqlite.close();
+    lock?.close();
+    throw error;
+  }
+}
+
+async function configureApp(options: BuildAppOptions, dbCtx: DatabaseContext, photosDir: string): Promise<BuiltApp> {
   const auth = createAuth(dbCtx.db, {
     secret: options.authSecret,
     baseURL: options.baseURL,
@@ -72,7 +90,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<BuiltApp>
     sqlite: dbCtx.sqlite,
     auth,
     photosDir,
-    dbPath,
+    dbPath: dbCtx.dbPath,
     captureSessions: new CaptureSessionStore(),
     llmFetchImpl: options.llmFetchImpl
   };
@@ -211,10 +229,6 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<BuiltApp>
     { schema: { hide: true } },
     async () => app.swagger()
   );
-
-  app.addHook("onClose", async () => {
-    runtime.sqlite.close();
-  });
 
   return { app, runtime };
 }

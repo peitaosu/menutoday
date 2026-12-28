@@ -33,9 +33,10 @@ export default async function RootLayout({
   return (
     <html
       lang={locale === "zh" ? "zh-CN" : locale}
+      className="scroll-pt-20 scroll-pb-[calc(5rem+env(safe-area-inset-bottom))] short:scroll-pt-4"
       suppressHydrationWarning
     >
-      <body>
+      <body className="bg-base-100 text-base-content wrap-anywhere">
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
         <NextIntlClientProvider>
           <Providers>

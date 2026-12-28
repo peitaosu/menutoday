@@ -382,7 +382,7 @@ whitespace-separated terms by character length:
 | `family_id` | `TEXT` | `NOT NULL REFERENCES families(id) ON DELETE CASCADE` | Owning family |
 | `date` | `TEXT` | `NOT NULL` | `LocalDate`; `UNIQUE (family_id, date)`; menus are family-shared plans, not user-owned |
 | `status` | `TEXT` | `NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'pinned'))` | Pinning freezes initial composition |
-| `current_version` | `INTEGER` | `NOT NULL DEFAULT 1 CHECK (current_version >= 1)` | Increments on edits after first pin or share |
+| `current_version` | `INTEGER` | `NOT NULL DEFAULT 1 CHECK (current_version >= 1)` | Increments on every draft or pinned menu edit |
 | `servings_scale` | `REAL` | `NOT NULL DEFAULT 1.0 CHECK (servings_scale > 0)` | Multiplier applied across slots unless overridden |
 | `pinned_at` | `TEXT` | | `Timestamp` of initial pin |
 | `updated_by` | `TEXT` | `REFERENCES users(id) ON DELETE SET NULL` | Last editor |
@@ -541,6 +541,8 @@ Stored in `recipes.payload`:
 | `carbs_g` | `number \| null` per serving | `number \| null` total eaten |
 | `fat_g` | `number \| null` per serving | `number \| null` total eaten |
 | `sodium_mg` | `number \| null` per serving | `number \| null` total eaten |
+| `dish_role` | — | Dish role when logged, absent in older snapshots |
+| `pagoda_grams` | — | Known grams eaten by food group, absent in older snapshots |
 | `missing_ingredients` | `string[]`: `raw_name` list of unresolved non-optional items | `string[]` |
 | `sources` | `Array<{ source_code: string; source_url: string }>` | `Array<{ source_code: string; source_url: string }>` |
 
@@ -629,8 +631,11 @@ Stored immutably in `menu_versions.snapshot` and served directly on `/s/[token]`
 | `question` | `string` | Model-authored question text shown verbatim |
 | `options` | `string[] \| undefined` | Optional fixed choices (e.g. `dish_role` labels) |
 
-`CapturePreview`, embedded in `CaptureExtraction.preview` and stored partially in
-`drafts.payload` via `DraftPayload = CapturePreview.partial()`:
+[`DraftPayloadSchema`](../packages/domain/src/schemas/capture.ts) stores a partial preview in `drafts.payload`.
+Before extraction, drafts can store up to five `photos`. After extraction they can retain
+`recipe.photos`, `questions`, `answers` and `alias_bindings` without a live extraction session.
+
+`CaptureExtraction.preview` contains these `CapturePreview` fields:
 
 | Field | Type | Rule |
 | --- | --- | --- |
@@ -682,6 +687,7 @@ Root `manifest.json` inside portable `.tar.zst`, `.zip`, and `.tar.gz` archives:
     "families",
     "family_members",
     "invitations",
+    "nutritions",
     "canonical_foods",
     "food_aliases",
     "pantry",
@@ -712,9 +718,9 @@ Root `manifest.json` inside portable `.tar.zst`, `.zip`, and `.tar.gz` archives:
 }
 ```
 
-`sessions`, `verifications`, `log_batches`, and `job_runs` are excluded from portable exports;
-`nutritions` is rebuilt deterministically or verified against the target release's reference
-table during staged restore.
+`sessions`, `verifications`, `log_batches`, and `job_runs` are excluded from portable exports.
+The CLI rebuilds `nutritions` for legacy archives without that table. Restore verifies
+the migration hash, table counts, foreign keys and photo hashes before replacing files.
 
 ## 5. Schema invariants
 

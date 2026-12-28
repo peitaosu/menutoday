@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { beforeAll, afterAll, describe, expect, it } from "vitest";
+import { beforeAll, afterAll, describe, expect, it, vi } from "vitest";
 import { buildApp } from "./app.js";
 import { seedNutritionReference } from "../../../scripts/build-nutrition-reference.js";
 
@@ -103,6 +103,138 @@ describe("menus, shopping, logs, review, and share lifecycle routes", () => {
     expect(res.json().code).toBe("LLM_NOT_CONFIGURED");
   });
 
+  it("reports unmet constraints without creating or clearing a menu", async () => {
+    const url = "/api/menu/2026-12-10";
+    const headers = { cookie };
+    const generate = (updated_at?: string) => app.inject({
+      method: "POST",
+      url: `${url}/generate`,
+      headers,
+      payload: { slots: ["dinner"], max_cook_minutes_override: 1, updated_at }
+    });
+    const empty = await generate();
+    expect(empty.statusCode).toBe(422);
+    expect(empty.json()).toMatchObject({
+      code: "VALIDATION_ERROR",
+      field: "constraints",
+      message: expect.stringMatching(/no eligible recipes/i),
+      unsatisfied_constraints: ["max_cook_minutes<=1"]
+    });
+    expect((await app.inject({ method: "GET", url, headers })).json().menu).toBeNull();
+
+    const created = await app.inject({
+      method: "PUT",
+      url,
+      headers,
+      payload: { slots: { dinner: [{ recipe_id: spinachId }] } }
+    });
+    expect(created.statusCode).toBe(200);
+    const rejected = await generate(created.json().updated_at);
+    expect(rejected.statusCode).toBe(422);
+    expect(rejected.json()).toEqual(empty.json());
+    expect((await app.inject({ method: "GET", url, headers })).json().menu).toEqual(created.json());
+  });
+
+  it("checks generation revisions before and after the model call", async () => {
+    const url = "/api/menu/2026-12-11";
+    const headers = { cookie };
+    const generate = (updated_at?: string) => app.inject({
+      method: "POST",
+      url: `${url}/generate`,
+      headers,
+      payload: { slots: ["dinner"], updated_at }
+    });
+    const content = JSON.stringify({ slots: { dinner: [{ recipe_id: potatoId, reason: "Quick" }] } });
+    const modelResponse = JSON.stringify({ choices: [{ message: { content } }] });
+    const model = vi.fn(async () => modelResponse);
+    vi.stubEnv("ASSISTANT_API_URL", "https://example.com");
+    vi.stubEnv("ASSISTANT_API_KEY", crypto.randomUUID());
+    vi.stubEnv("ASSISTANT_MODEL", "test-model");
+    const original = runtime.llmFetchImpl;
+    runtime.llmFetchImpl = model;
+    try {
+      const created = await generate();
+      expect(created.statusCode).toBe(200);
+      const menu = created.json().menu;
+      expect(menu.current_version).toBe(1);
+      const duplicate = await generate();
+      expect(duplicate.statusCode).toBe(409);
+      expect(duplicate.json()).toMatchObject({ code: "VERSION_CONFLICT", current: menu });
+      expect(model).toHaveBeenCalledTimes(1);
+
+      const updated = await generate(menu.updated_at);
+      expect(updated.statusCode).toBe(200);
+      const revision = updated.json().menu.updated_at;
+      expect(revision).not.toBe(menu.updated_at);
+      expect(updated.json().menu.current_version).toBe(2);
+      expect((await generate(menu.updated_at)).statusCode).toBe(409);
+      expect(model).toHaveBeenCalledTimes(2);
+
+      model.mockImplementationOnce(async () => {
+        expect(runtime.sqlite.inTransaction).toBe(false);
+        const removed = await app.inject({ method: "DELETE", url, headers, query: { updated_at: revision } });
+        expect(removed.statusCode).toBe(204);
+        return modelResponse;
+      });
+      const conflict = await generate(revision);
+      expect(conflict.statusCode).toBe(409);
+      expect(conflict.json()).toMatchObject({ code: "VERSION_CONFLICT", field: "updated_at", current: null });
+      expect((await app.inject({ method: "GET", url, headers })).json().menu).toBeNull();
+    } finally {
+      runtime.llmFetchImpl = original;
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("advances same-millisecond revisions and snapshots pinned content edits", async () => {
+    const url = "/api/menu/2026-12-21";
+    const headers = { cookie };
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const create = await app.inject({
+        method: "PUT",
+        url,
+        headers,
+        payload: { slots: { dinner: [{ recipe_id: spinachId }] } }
+      });
+      expect(create.statusCode).toBe(200);
+      const pin = () => app.inject({
+        method: "POST",
+        url: `${url}/pin`,
+        headers,
+        payload: { updated_at: create.json().updated_at }
+      });
+      const pinned = await pin();
+      expect(pinned.statusCode).toBe(200);
+      expect(pinned.json().updated_at > create.json().updated_at).toBe(true);
+      expect(pinned.json().current_version).toBe(1);
+      expect((await pin()).statusCode).toBe(409);
+
+      const edit = await app.inject({
+        method: "PUT",
+        url,
+        headers,
+        payload: { servings_scale: 2, updated_at: pinned.json().updated_at }
+      });
+      expect(edit.statusCode).toBe(200);
+      expect(edit.json().updated_at > pinned.json().updated_at).toBe(true);
+      expect(edit.json().current_version).toBe(2);
+      const versions = runtime.sqlite.prepare(
+        "SELECT snapshot FROM menu_versions WHERE menu_id = ? ORDER BY version"
+      ).pluck().all(edit.json().id) as string[];
+      expect(versions.map((snapshot) => JSON.parse(snapshot).servings_scale)).toEqual([1, 2]);
+
+      const removed = await app.inject({ method: "DELETE", url, headers, query: { updated_at: edit.json().updated_at } });
+      expect(removed.statusCode).toBe(204);
+      const recreated = await app.inject({ method: "PUT", url, headers, payload: { servings_scale: 3 } });
+      expect(recreated.statusCode).toBe(200);
+      expect(recreated.json().updated_at > edit.json().updated_at).toBe(true);
+      expect((await pin()).statusCode).toBe(409);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("creates, edits, and deletes a menu with optimistic concurrency", async () => {
     const empty = await app.inject({
       method: "GET",
@@ -128,6 +260,15 @@ describe("menus, shopping, logs, review, and share lifecycle routes", () => {
     expect(menu.slots.dinner[0].servings_override).toBe(4);
     expect(menu.slots.dinner[0].nutrition.kcal).toBeGreaterThan(0);
 
+    const duplicate = await app.inject({
+      method: "PUT",
+      url: `/api/menu/${DATE}`,
+      headers: { cookie },
+      payload: { servings_scale: 2 }
+    });
+    expect(duplicate.statusCode).toBe(409);
+    expect(duplicate.json()).toMatchObject({ code: "VERSION_CONFLICT", field: "updated_at", current: menu });
+
     const stale = await app.inject({
       method: "PUT",
       url: `/api/menu/${DATE}`,
@@ -145,13 +286,41 @@ describe("menus, shopping, logs, review, and share lifecycle routes", () => {
     });
     expect(scaled.statusCode).toBe(200);
     expect(scaled.json().servings_scale).toBe(2);
+    expect(scaled.json().current_version).toBe(menu.current_version + 1);
 
-    const removed = await app.inject({
+    const missingRevision = await app.inject({
       method: "DELETE",
       url: `/api/menu/${DATE}`,
       headers: { cookie }
     });
+    expect(missingRevision.statusCode).toBe(400);
+    expect(missingRevision.json()).toMatchObject({ code: "VALIDATION_ERROR", field: "updated_at" });
+
+    const staleDelete = await app.inject({
+      method: "DELETE",
+      url: `/api/menu/${DATE}`,
+      query: { updated_at: menu.updated_at },
+      headers: { cookie }
+    });
+    expect(staleDelete.statusCode).toBe(409);
+    expect(staleDelete.json()).toMatchObject({ code: "VERSION_CONFLICT", field: "updated_at", current: scaled.json() });
+
+    const removed = await app.inject({
+      method: "DELETE",
+      url: `/api/menu/${DATE}`,
+      query: { updated_at: scaled.json().updated_at },
+      headers: { cookie }
+    });
     expect(removed.statusCode).toBe(204);
+
+    const staleEdit = await app.inject({
+      method: "PUT",
+      url: `/api/menu/${DATE}`,
+      headers: { cookie },
+      payload: { servings_scale: 3, updated_at: scaled.json().updated_at }
+    });
+    expect(staleEdit.statusCode).toBe(409);
+    expect(staleEdit.json()).toMatchObject({ code: "VERSION_CONFLICT", field: "updated_at", current: null });
 
     const gone = await app.inject({ method: "GET", url: `/api/menu/${DATE}`, headers: { cookie } });
     expect(gone.json().menu).toBeNull();
@@ -184,6 +353,7 @@ describe("menus, shopping, logs, review, and share lifecycle routes", () => {
       }
     });
     expect(swapped.statusCode).toBe(200);
+    expect(swapped.json().current_version).toBe(menu.current_version + 1);
     const dinnerIds = swapped.json().slots.dinner.map((d: { recipe_id: string }) => d.recipe_id);
     expect(dinnerIds).toEqual([tomatoId, potatoId]);
     expect(swapped.json().slots.lunch[0].recipe_id).toBe(tomatoId);
@@ -243,11 +413,13 @@ describe("menus, shopping, logs, review, and share lifecycle routes", () => {
     });
     expect(pantryRes.statusCode).toBe(201);
 
-    await app.inject({
+    const current = await app.inject({ method: "GET", url: `/api/menu/${DATE}`, headers: { cookie } });
+    const updated = await app.inject({
       method: "PUT",
       url: `/api/menu/${DATE}`,
       headers: { cookie },
       payload: {
+        updated_at: current.json().menu.updated_at,
         servings_scale: 1,
         slots: {
           dinner: [
@@ -258,6 +430,7 @@ describe("menus, shopping, logs, review, and share lifecycle routes", () => {
       }
     });
 
+    expect(updated.statusCode).toBe(200);
     const list = await app.inject({
       method: "GET",
       url: `/api/shopping/${DATE}`,
@@ -388,6 +561,9 @@ describe("menus, shopping, logs, review, and share lifecycle routes", () => {
   });
 
   it("creates, rotates, and revokes public share links with immutable snapshots", async () => {
+    const current = await app.inject({ method: "GET", url: `/api/menu/${DATE}`, headers: { cookie } });
+    const draft = current.json().menu;
+    expect(draft.status).toBe("draft");
     const created = await app.inject({
       method: "PUT",
       url: `/api/menu/${DATE}/share`,
@@ -402,6 +578,40 @@ describe("menus, shopping, logs, review, and share lifecycle routes", () => {
     expect(publicView.json().token).toBe(firstToken);
     expect(publicView.json().snapshot.slots.dinner.length).toBeGreaterThan(0);
 
+    const edit = await app.inject({
+      method: "PUT",
+      url: `/api/menu/${DATE}`,
+      headers: { cookie },
+      payload: { updated_at: draft.updated_at, slots: { dinner: [{ recipe_id: tomatoId }] } }
+    });
+    expect(edit.statusCode).toBe(200);
+    expect(edit.json().current_version).toBe(draft.current_version + 1);
+    expect(edit.json().active_share).toEqual(created.json().share);
+    const unchanged = await app.inject({ method: "GET", url: `/api/shares/${firstToken}` });
+    expect(unchanged.json()).toEqual(publicView.json());
+
+    runtime.sqlite.exec(`
+      CREATE TEMP TRIGGER fail_rotation BEFORE INSERT ON shares
+      BEGIN SELECT RAISE(ABORT, 'Share insertion failed'); END
+    `);
+    try {
+      const failed = await app.inject({
+        method: "PUT",
+        url: `/api/menu/${DATE}/share`,
+        headers: { cookie },
+        payload: { action: "rotate" }
+      });
+      expect(failed.statusCode).toBe(500);
+      const stillActive = await app.inject({ method: "GET", url: `/api/shares/${firstToken}` });
+      expect(stillActive.json()).toEqual(publicView.json());
+      const unpublished = runtime.sqlite.prepare(
+        "SELECT id FROM menu_versions WHERE menu_id = ? AND version = ?"
+      ).get(draft.id, edit.json().current_version);
+      expect(unpublished).toBeUndefined();
+    } finally {
+      runtime.sqlite.exec("DROP TRIGGER fail_rotation");
+    }
+
     const rotated = await app.inject({
       method: "PUT",
       url: `/api/menu/${DATE}/share`,
@@ -411,6 +621,13 @@ describe("menus, shopping, logs, review, and share lifecycle routes", () => {
     expect(rotated.statusCode).toBe(200);
     const secondToken = rotated.json().share.token as string;
     expect(secondToken).not.toBe(firstToken);
+    expect(rotated.json().share.menu_version).toBe(edit.json().current_version);
+    const published = await app.inject({ method: "GET", url: `/api/shares/${secondToken}` });
+    expect(published.statusCode).toBe(200);
+    expect(published.json().snapshot).toMatchObject({
+      version: edit.json().current_version,
+      slots: { dinner: [{ recipe_id: tomatoId }] }
+    });
 
     const oldLink = await app.inject({ method: "GET", url: `/api/shares/${firstToken}` });
     expect(oldLink.statusCode).toBe(410);
@@ -424,6 +641,8 @@ describe("menus, shopping, logs, review, and share lifecycle routes", () => {
     });
     expect(revoked.statusCode).toBe(200);
     expect(revoked.json().share).toBeNull();
+    const afterRevoke = await app.inject({ method: "GET", url: `/api/menu/${DATE}`, headers: { cookie } });
+    expect(afterRevoke.json().menu.updated_at).toBe(edit.json().updated_at);
 
     const revokedLink = await app.inject({ method: "GET", url: `/api/shares/${secondToken}` });
     expect(revokedLink.statusCode).toBe(410);

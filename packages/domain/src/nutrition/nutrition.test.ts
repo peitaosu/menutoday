@@ -119,8 +119,10 @@ describe("resolveEdibleGrams conversions", () => {
     expect(grams).toBe(96.8);
   });
 
-  it("averages range amounts and returns null for unconvertible text", () => {
-    expect(resolveEdibleGrams(ingredient({ grams: null, raw_amount_text: "15-30ml", raw_unit: "ml" }), rice)).toBe(22.5);
+  it("returns null for missing density, range amounts, and unconvertible text", () => {
+    expect(resolveEdibleGrams(ingredient({ grams: null, raw_amount_text: "100ml", raw_unit: "ml" }), rice)).toBeNull();
+    expect(resolveEdibleGrams(ingredient({ grams: null, raw_amount_text: "15-30ml", raw_unit: "ml" }), milk)).toBeNull();
+    expect(resolveEdibleGrams(ingredient({ grams: null, raw_amount_text: "1/2汤匙", raw_unit: "汤匙", food_id: "food_milk" }), milk)).toBe(7.7);
     expect(resolveEdibleGrams(ingredient({ grams: null, raw_amount_text: "适量", raw_unit: "" }), rice)).toBeNull();
   });
 });

@@ -6,7 +6,9 @@ import type {
   NutritionEstimateResponse,
   NutritionRow,
   NutritionSnapshot,
-  NutritionSourceRef
+  NutritionSourceRef,
+  PagodaGroup,
+  RecipeDetail
 } from "../schemas/index.js";
 
 export interface NutritionIngredientInput {
@@ -42,16 +44,29 @@ const VOLUME_UNIT_ML: Record<string, number> = {
 
 const COUNT_UNITS = new Set(["个", "根", "瓣", "颗", "片", "块", "只", "条", "枚", "把", "棵"]);
 
-function extractQuantityNumber(amountText: string): number | null {
-  const clean = amountText.replace(/,/g, "").trim();
-  const range = clean.match(/(\d+(?:\.\d+)?)\s*[-~～至]\s*(\d+(?:\.\d+)?)/);
-  if (range?.[1] && range[2]) {
-    const avg = (Number(range[1]) + Number(range[2])) / 2;
-    return Number.isFinite(avg) && avg > 0 ? avg : null;
+function extractQuantityNumber(amountText: string, rawUnit: string): number | null {
+  let clean = amountText.replace(/,/g, "").trim();
+  const unit = rawUnit.trim();
+  if (unit && clean.toLowerCase().endsWith(unit.toLowerCase())) {
+    clean = clean.slice(0, clean.length - unit.length).trim();
   }
-  const single = clean.match(/(\d+(?:\.\d+)?)/);
-  if (single?.[1]) {
-    const n = Number(single[1]);
+  const decimal = clean.match(/^(\d+(?:\.\d+)?|\.\d+)$/);
+  if (decimal?.[1]) {
+    const n = Number(decimal[1]);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  }
+  const mixed = clean.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+  if (mixed?.[1] && mixed[2] && mixed[3]) {
+    const den = Number(mixed[3]);
+    if (den <= 0) return null;
+    const n = Number(mixed[1]) + Number(mixed[2]) / den;
+    return Number.isFinite(n) && n > 0 ? n : null;
+  }
+  const fraction = clean.match(/^(\d+)\s*\/\s*(\d+)$/);
+  if (fraction?.[1] && fraction[2]) {
+    const den = Number(fraction[2]);
+    if (den <= 0) return null;
+    const n = Number(fraction[1]) / den;
     return Number.isFinite(n) && n > 0 ? n : null;
   }
   return null;
@@ -69,15 +84,14 @@ export function resolveEdibleGrams(
   let rawGrams: number | null = ing.grams !== null && ing.grams > 0 ? ing.grams : null;
 
   if (rawGrams === null) {
-    const qty = extractQuantityNumber(ing.raw_amount_text);
+    const qty = extractQuantityNumber(ing.raw_amount_text, ing.raw_unit);
     const unit = ing.raw_unit.trim().toLowerCase();
     if (qty !== null && unit) {
       if (alias?.grams_per_unit && alias.grams_per_unit > 0) {
         rawGrams = qty * alias.grams_per_unit;
-      } else if (unit in VOLUME_UNIT_ML) {
+      } else if (unit in VOLUME_UNIT_ML && nutrition?.density_g_per_ml && nutrition.density_g_per_ml > 0) {
         const ml = qty * (VOLUME_UNIT_ML[unit] ?? 1);
-        const density = nutrition?.density_g_per_ml ?? 1.0;
-        rawGrams = ml * density;
+        rawGrams = ml * nutrition.density_g_per_ml;
       } else if (COUNT_UNITS.has(unit) && nutrition?.per_piece_g) {
         rawGrams = qty * nutrition.per_piece_g;
       }
@@ -309,13 +323,40 @@ export function estimateRecipeNutrition(
   };
 }
 
+export function createNutritionSnapshot(
+  recipe: Pick<RecipeDetail, "dish_role" | "ingredients" | "servings">,
+  servingsEaten: number,
+  ctx: NutritionLookupContext
+): NutritionSnapshot {
+  const { ingredients: _, ...perServing } = estimateRecipeNutrition(
+    recipe.ingredients,
+    recipe.servings,
+    servingsEaten,
+    ctx
+  );
+  const pagodaGrams: Partial<Record<PagodaGroup, number>> = {};
+  for (const ingredient of recipe.ingredients) {
+    if (!ingredient.food_id || ingredient.grams === null) continue;
+    const food = ctx.foodsById.get(ingredient.food_id);
+    if (!food) continue;
+    const group = food.pagoda_group;
+    pagodaGrams[group] = (pagodaGrams[group] ?? 0) + ingredient.grams / recipe.servings;
+  }
+  return scaleNutritionSnapshot({
+    ...perServing,
+    servings_basis: 1,
+    dish_role: recipe.dish_role,
+    pagoda_grams: pagodaGrams
+  }, servingsEaten);
+}
+
 export function scaleNutritionSnapshot(
   snapshot: NutritionSnapshot,
   newServingsEaten: number
 ): NutritionSnapshot {
   const ratio =
     snapshot.servings_basis > 0 ? newServingsEaten / snapshot.servings_basis : 1;
-  return {
+  const scaled: NutritionSnapshot = {
     ...snapshot,
     servings_basis: newServingsEaten,
     kcal: snapshot.kcal !== null ? round1(snapshot.kcal * ratio) : null,
@@ -324,4 +365,10 @@ export function scaleNutritionSnapshot(
     fat_g: snapshot.fat_g !== null ? round1(snapshot.fat_g * ratio) : null,
     sodium_mg: snapshot.sodium_mg !== null ? round1(snapshot.sodium_mg * ratio) : null
   };
+  if (snapshot.pagoda_grams) {
+    scaled.pagoda_grams = Object.fromEntries(
+      Object.entries(snapshot.pagoda_grams).map(([group, grams]) => [group, grams * ratio])
+    );
+  }
+  return scaled;
 }

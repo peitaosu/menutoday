@@ -1,10 +1,36 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
-import { jobRuns } from "@menu-today/db";
+import cron from "node-cron";
+import { describe, expect, it, vi } from "vitest";
+import { families, jobRuns, settings } from "@menu-today/db";
+import { DEFAULT_SETTINGS } from "@menu-today/domain";
 import { buildApp } from "./app.js";
-import { runIdempotentJob } from "./scheduler.js";
+import { HouseholdScheduler, runIdempotentJob } from "./scheduler.js";
 
-describe("HouseholdScheduler job_runs idempotency", () => {
+describe("HouseholdScheduler", () => {
+  it("keeps the first family's backup timezone when another household saves settings", async () => {
+    const { app, runtime } = await buildApp({ dbPath: ":memory:" });
+    const scheduler = new HouseholdScheduler(runtime);
+    const schedule = vi.spyOn(cron, "schedule");
+    try {
+      for (const [id, timezone] of [["a", "Asia/Tokyo"], ["b", "Europe/Paris"]] as const) {
+        const now = new Date().toISOString();
+        runtime.db.insert(families).values({ id, name: id, createdAt: now, updatedAt: now }).run();
+        runtime.db.insert(settings).values({
+          familyId: id,
+          payload: JSON.stringify({ ...DEFAULT_SETTINGS, timezone }),
+          updatedAt: now
+        }).run();
+      }
+      const onSettingsUpdated: (timezone: string) => void = scheduler.start.bind(scheduler);
+      onSettingsUpdated("Europe/Paris");
+      expect(schedule).toHaveBeenCalledWith("30 3 * * *", expect.any(Function), { timezone: "Asia/Tokyo" });
+    } finally {
+      scheduler.stop();
+      schedule.mockRestore();
+      await app.close();
+    }
+  });
+
   it("executes once per (job_name, run_key) and skips duplicates", async () => {
     const { app, runtime } = await buildApp({ dbPath: ":memory:" });
     try {

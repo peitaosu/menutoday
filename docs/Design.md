@@ -54,9 +54,9 @@ another. Primary surface is a phone browser, at home
   active `cook_minutes`.
 - Every recipe keeps `source_url`, `source_name`, and `source_raw` payload so capture
   extraction can be re-run without re-fetching.
-- Cook mode: one step per screen in large type, quantities scaled to target servings, tappable
-  timers, and Screen Wake Lock (`navigator.wakeLock.request("screen")`) acquired on entry tap
-  and re-acquired on foreground return.
+- Cook mode shows scaled ingredients beside the current step or in a disclosure on small screens.
+  Each step timer keeps its deadline across navigation. The app requests a screen wake lock on
+  entry and foreground return and shows whether it is active.
 
 ### F2 Recipe capture
 
@@ -120,8 +120,8 @@ results with noise.
 
 ### F3 Daily recommendation
 
-Two-stage, explainable, constraint-first. Stage one applies hard filters and never relaxes
-them; an empty candidate set is returned as an empty set.
+Stage one applies hard filters and never relaxes them. If no recipes qualify, generation
+returns `422 VALIDATION_ERROR` with `unsatisfied_constraints` without creating or changing a menu.
 
 Hard filters (server-side, always applied):
 
@@ -187,27 +187,30 @@ they answer `503 LLM_NOT_CONFIGURED`; a failed or schema-invalid model call answ
 
 ### F5 Daily menu: pin and share
 
-- One `menus` record per date with optional `servings_scale` (for guest scaling), composed of
-  slots (早餐/午餐/晚餐, each 1–4 dishes). Generated menus are drafts until pinned; pinning
-  freezes the initial composition for that day.
-- A pinned menu can still be edited by household members with optimistic concurrency checks;
-  edits increment `current_version`, and any shared `menu_versions` snapshot stays immutable.
+- One `menus` record per family and date, with optional `servings_scale` and up to four dishes
+  per slot (早餐/午餐/晚餐). Creating a menu omits `updated_at` and starts a draft at version 1.
+  Editing, regenerating, swapping, pinning or deleting requires the latest `updated_at`.
+- Edits, regeneration and swaps advance `current_version` even for drafts. Pinning or sharing
+  freezes the current version without incrementing it. Sharing a draft leaves it unpinned.
+  Pinned menus snapshot each subsequent version; existing snapshots never change.
 - Sharing: a public link with optional expiry and read-only view (menu + recipes + shopping
   list), an OG-image card for chat apps, and `navigator.share` on mobile. Public links expose
   nothing else: no logs, memories, or settings.
 - Shopping list derived from the menu (respecting `servings_scale`), merged by `canonical_foods`
   (preserving unconvertible `raw_amount_text` + `raw_unit` beside summed grams), grouped by
-  market aisle, persisted in shared `shopping_checks` for real-time household market checkoff,
-  and pre-checked against the pantry list.
+  market aisle and pre-checked against the pantry list. Visible shopping lists refresh every
+  four seconds and on reconnect. Failed changes offer a retry.
 
 ### F6 Records and review
 
 - Meal log: one or several dish names per entry, with date, meal slot, servings eaten, note,
   optional rating 1–5. Takeaway and name-only dishes are loggable without a recipe.
-- When the dish links to or matches a recipe, the entry stores a frozen nutrition snapshot
-  (including sodium) scaled by servings eaten. Name-only entries show 热量尚未核算 rather than a guess.
-- Review view: last 14 days by default; per-day energy/macro/sodium totals vs. target,
-  `dish_role` and Pagoda group coverage, unique-dish count, most-cooked dishes, rating trends.
+- Recipe-linked entries freeze `dish_role`, nutrients and known Pagoda group weights at log time.
+  Serving edits rescale the stored nutrients and grams. Name-only entries remain uncosted.
+- Review defaults to 14 days ending today in the household time zone. It shows daily nutrition
+  totals, dish role counts, Pagoda coverage, unique and most-cooked dishes, and rating trends.
+  Legacy entries retain known nutrients. Missing roles and weights are counted separately,
+  never inferred from current recipes. Coverage is empty if no log has group weights.
 - Records feed the recommender: recent-dedup, rating scoring, and weather/group analysis.
 - Submission is idempotent (`request_id` dedup) so retries never double-log.
 
@@ -222,9 +225,9 @@ they answer `503 LLM_NOT_CONFIGURED`; a failed or schema-invalid model call answ
 - Settings: excluded foods, allergens, pantry list, `food_aliases` editor, `max_cook_minutes`,
   `avoid_days`, `kcal_target`, `adult_equivalent_factor`, IANA `timezone`, `location` (for
   weather and hemisphere season), `memory_enabled`, and an inspectable/revocable `memories` list.
-- Export/restore: daily hot local SQLite snapshots plus portable versioned archive backups
-  containing JSON + photos, staged streaming restore with checksum/version verification, and
-  refuse-overwrite CLI export.
+- Backups: daily hot SQLite snapshots and portable versioned archives of JSON and photos.
+  HTTP supports export only. [Offline CLI restore](Architecture.md#10-deployment-and-operations)
+  requires stopping the API and all database writers.
 
 ### F8 AI assistant (饭搭子)
 
@@ -261,10 +264,10 @@ An optional assistant woven into the flows above. It proposes; the server decide
 | `/assistant` | Chat with the 饭搭子; proposals arrive as confirmable drafts |
 | `/settings` | Members, exclusions, aliases, pantry, targets, timezone, memories, backup |
 
-Mobile navigation is a bottom bar (Home / Menu / Capture as the center action / Review /
-Assistant); desktop adds a top nav with Recipes, Log, and a settings dropdown. All primary
-actions reachable in one tap from Home. UI text is bilingual via `next-intl`: Chinese by
-default with an English locale and a language switcher in the settings menu.
+Compact screens keep Today, Menu, Capture, Recipes and Log in the dock, with Review and
+Assistant in the header. Wide screens use a single top navigation and show recipes, menus
+and capture previews alongside their related content. Home links directly to shopping,
+logging and the next planned dish. `next-intl` supports Chinese by default and English.
 
 ## 6. Visual language
 
@@ -277,11 +280,9 @@ Principles:
 1. **Content leads, interface recedes.** Large food photography carries personality;
    the UI stays neutral around it. Hero imagery uses a dark scrim overlay for text
    legibility; cards are image-led with minimal chrome.
-2. **Warm neutrals only.** Every neutral is warm-tinted — cream base, dark-brown ink,
-   beige hairlines. No cool grays anywhere. One saturated accent is used
-   sparingly, for primary actions and active states only; the default theme's accent is
-   warm red, and alternate accent themes recolor that single token.
-3. **Flat, paper-like depth.** Surfaces separate through 1px hairline borders and
+2. **Warm neutrals by default.** The default theme pairs cream surfaces, dark-brown ink and
+   beige hairlines with a warm red accent for primary actions and active states.
+3. **Flat, paper-like depth.** Default surfaces separate through 1px hairline borders and
    light-on-warm contrast, not shadows (`--depth: 0` in DaisyUI 5). Empty and ghost
    states use dashed borders for a hand-set feel.
 4. **Editorial typography.** Tight, heavy display headings; small letter-spaced eyebrow
@@ -295,23 +296,22 @@ Principles:
    foreground contrast pairs, reduced-motion support, one-handed touch targets, and an
    optional warm-dark theme (`prefersdark`) for low-light evening and kitchen use.
 
-Starting token set, mapped to DaisyUI 5 (`@plugin "daisyui/theme"` on Tailwind CSS v4,
-where foreground `*-content` tokens are declared explicitly):
+The theme switcher and generated DaisyUI themes share the `apps/web/src/themes.ts` registry.
+System mode uses `editorial-tomato` and `editorial-tomato-dark`. Default tokens:
 
 | Token | Value | DaisyUI 5 variable |
 | --- | --- | --- |
 | Base surfaces | `#faf8f5` / `#f3efe9` / `#ece5de` | `--color-base-100` / `200` / `300` |
-| Card surface | `#ffffff` (light) / `#241c18` (warm dark) | card & panel surface |
-| Ink | `#32231d` (muted `#88796f` via `color-mix`) | `--color-base-content` |
+| Card surface | `#ffffff` (light) / `#241c18` (warm dark) | `--color-card` |
+| Ink | `#32231d` | `--color-base-content` |
 | Neutral & hairline | `#ece5de` / `#32231d` | `--color-neutral` / `--color-neutral-content` |
-| Primary accent | `#e94b2c` (hover `#be351b`) / `#fffaf7` | `--color-primary` / `--color-primary-content` |
+| Primary accent | `#e94b2c` / `#fffaf7` | `--color-primary` / `--color-primary-content` |
 | Secondary tint | `#fff0e9` / `#7a2716` | `--color-secondary` / `--color-secondary-content` |
 | Semantic status | `#59734c` / `#d9822b` / `#c83a2b` (+ light/dark `-content`) | `--color-success` / `warning` / `error` |
 | Radius scale | `0.75rem` boxes, `0.5rem` fields, `2rem` selectors | `--radius-box` / `field` / `selector` |
 | Flat surface chrome | `1px` border, zero 3D shadow, zero grain | `--border: 1px; --depth: 0; --noise: 0` |
 
-Values are a starting palette tuned in the browser; what is fixed is the system: warm
-neutrals, one accent, hairline depth, explicit contrast pairs, editorial type, image-led content.
+Other themes can vary the palette, radii, borders, depth and grain.
 
 ## 7. Design invariants
 
@@ -324,7 +324,7 @@ These rules are load-bearing (`Design.md` and `packages/domain/schemas` are norm
 5. AI-completed fields are labeled and require explicit confirmation; nothing unlabeled is
    ever persisted, and source wording plus `source_raw` survive beside completions.
 6. Attribution and clean source links survive import alongside raw payload snapshots.
-7. Backups are complete, portable, and versioned; restore is verified before atomic swap.
+7. Portable archives are versioned. Offline restore verifies the archive before replacing data and keeps the originals for rollback.
 8. Balance targets come from a named, linkable guideline, scaled to household size and computed bottom-up from ingredients.
 
 ## 8. References

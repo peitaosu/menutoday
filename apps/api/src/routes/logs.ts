@@ -1,18 +1,21 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { and, desc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import { ulid } from "ulid";
-import { mealLogs, familyMembers, recipeIngredients, recipes, users } from "@menu-today/db";
+import { mealLogs, familyMembers, users } from "@menu-today/db";
 import {
   ADULT_SODIUM_LIMIT_MG,
   ApiErrorSchema,
-  estimateRecipeNutrition,
+  createNutritionSnapshot,
+  getHouseholdDate,
   MealLogCreateBatchInputSchema,
   MealLogListQuerySchema,
   MealLogSchema,
   MealLogUpdateInputSchema,
+  NutritionSnapshotSchema,
   PAGODA_ADULT_BASELINES,
+  PagodaGroupSchema,
   ReviewQuerySchema,
   ReviewResponseSchema,
   scaleNutritionSnapshot,
@@ -33,6 +36,10 @@ import {
   type AppRuntime
 } from "../context.js";
 
+function parseNutritionSnapshot(value: string): NutritionSnapshot {
+  return NutritionSnapshotSchema.parse(JSON.parse(value));
+}
+
 function toMealLogDto(
   row: typeof mealLogs.$inferSelect,
   memberName?: string | null
@@ -50,24 +57,11 @@ function toMealLogDto(
     rating: row.rating,
     note: row.note,
     nutrition_snapshot: row.nutritionSnapshot
-      ? (JSON.parse(row.nutritionSnapshot) as NutritionSnapshot)
+      ? parseNutritionSnapshot(row.nutritionSnapshot)
       : null,
     created_at: row.createdAt,
     updated_at: row.updatedAt
   };
-}
-
-function getTodayInTimezone(tz: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).formatToParts(new Date());
-  const y = parts.find((p) => p.type === "year")?.value ?? "2026";
-  const m = parts.find((p) => p.type === "month")?.value ?? "01";
-  const d = parts.find((p) => p.type === "day")?.value ?? "01";
-  return `${y}-${m}-${d}`;
 }
 
 export async function registerLogRoutes(
@@ -194,44 +188,12 @@ export async function registerLogRoutes(
         );
 
         for (const item of req.body.items) {
-          let snapshot: NutritionSnapshot | null = null;
-          if (item.recipe_id) {
-            const detail = loadRecipeDetail(runtime.db, item.recipe_id, nutCtx, ctx.visibleUserIds);
-            if (detail) {
-              const est = estimateRecipeNutrition(
-                detail.ingredients,
-                detail.servings,
-                item.servings_eaten,
-                nutCtx
-              );
-              const mult = item.servings_eaten;
-              snapshot = {
-                complete: est.complete,
-                label: est.label,
-                coverage_ratio: est.coverage_ratio,
-                servings_basis: item.servings_eaten,
-                kcal: est.kcal !== null ? Math.round(est.kcal * mult * 10) / 10 : null,
-                protein_g:
-                  est.protein_g !== null
-                    ? Math.round(est.protein_g * mult * 10) / 10
-                    : null,
-                carbs_g:
-                  est.carbs_g !== null
-                    ? Math.round(est.carbs_g * mult * 10) / 10
-                    : null,
-                fat_g:
-                  est.fat_g !== null
-                    ? Math.round(est.fat_g * mult * 10) / 10
-                    : null,
-                sodium_mg:
-                  est.sodium_mg !== null
-                    ? Math.round(est.sodium_mg * mult * 10) / 10
-                    : null,
-                missing_ingredients: est.missing_ingredients,
-                sources: est.sources
-              };
-            }
-          }
+          const detail = item.recipe_id
+            ? loadRecipeDetail(runtime.db, item.recipe_id, nutCtx, ctx.visibleUserIds)
+            : null;
+          const snapshot = detail
+            ? createNutritionSnapshot(detail, item.servings_eaten, nutCtx)
+            : null;
 
           const id = ulid();
           const record = {
@@ -334,7 +296,7 @@ export async function registerLogRoutes(
           req.body.servings_eaten !== undefined &&
           req.body.servings_eaten !== existing.servingsEaten
         ) {
-          const parsed = JSON.parse(existing.nutritionSnapshot) as NutritionSnapshot;
+          const parsed = parseNutritionSnapshot(existing.nutritionSnapshot);
           nextSnapshotStr = JSON.stringify(
             scaleNutritionSnapshot(parsed, nextServings)
           );
@@ -434,7 +396,7 @@ export async function registerLogRoutes(
       if (!ctx) return;
 
       const { settings } = loadSettingsRow(runtime.db, ctx.familyId);
-      const endDate = req.query.end_date ?? getTodayInTimezone(settings.timezone);
+      const endDate = req.query.end_date ?? getHouseholdDate(settings.timezone);
       const days = req.query.days;
       const endMs = new Date(`${endDate}T00:00:00.000Z`).getTime();
       const startDate = new Date(endMs - (days - 1) * 86400000)
@@ -452,26 +414,6 @@ export async function registerLogRoutes(
           )
         )
         .all();
-
-      const nutCtx = loadNutritionContext(runtime.db);
-      const recipeRows = runtime.db
-        .select()
-        .from(recipes)
-        .where(
-          or(
-            isNull(recipes.ownerUserId),
-            inArray(recipes.ownerUserId, ctx.visibleUserIds)
-          )
-        )
-        .all();
-      const recipeMap = new Map(recipeRows.map((rec) => [rec.id, rec]));
-      const ingRows = runtime.db.select().from(recipeIngredients).all();
-      const ingsByRecipe = new Map<string, typeof ingRows>();
-      for (const ing of ingRows) {
-        const list = ingsByRecipe.get(ing.recipeId) ?? [];
-        list.push(ing);
-        ingsByRecipe.set(ing.recipeId, list);
-      }
 
       const sodiumLimit = Math.round(
         ADULT_SODIUM_LIMIT_MG * settings.adult_equivalent_factor
@@ -549,8 +491,11 @@ export async function registerLogRoutes(
         { name: string; recipe_id: string | null; count: number; ratingSum: number; ratedCount: number }
       >();
       let uncostedLogsCount = 0;
+      let missingDishRoleLogsCount = 0;
+      let missingPagodaLogsCount = 0;
 
       for (const log of logs) {
+        const snap = log.nutritionSnapshot ? parseNutritionSnapshot(log.nutritionSnapshot) : null;
         const bucket = dayBuckets.get(log.date);
         if (bucket) {
           bucket.logsCount += 1;
@@ -558,11 +503,10 @@ export async function registerLogRoutes(
             bucket.ratingSum += log.rating;
             bucket.ratedCount += 1;
           }
-          if (!log.nutritionSnapshot) {
+          if (!snap) {
             bucket.uncostedCount += 1;
             uncostedLogsCount += 1;
           } else {
-            const snap = JSON.parse(log.nutritionSnapshot) as NutritionSnapshot;
             if (snap.kcal !== null) {
               bucket.kcal += snap.kcal;
               bucket.hasKcal = true;
@@ -601,21 +545,17 @@ export async function registerLogRoutes(
         }
         dishStats.set(key, prev);
 
-        if (log.recipeId) {
-          const rec = recipeMap.get(log.recipeId);
-          if (rec) {
-            const role = rec.dishRole as DishRole;
-            dishRoleCounts[role] = (dishRoleCounts[role] ?? 0) + 1;
-            const scale = rec.servings > 0 ? log.servingsEaten / rec.servings : 1;
-            for (const ing of ingsByRecipe.get(rec.id) ?? []) {
-              if (ing.foodId && ing.grams) {
-                const food = nutCtx.foodsById.get(ing.foodId);
-                if (food) {
-                  groupTotals[food.pagoda_group] += ing.grams * scale;
-                }
-              }
-            }
+        if (snap?.dish_role) {
+          dishRoleCounts[snap.dish_role] += 1;
+        } else {
+          missingDishRoleLogsCount += 1;
+        }
+        if (snap?.pagoda_grams && Object.keys(snap.pagoda_grams).length > 0) {
+          for (const group of PagodaGroupSchema.options) {
+            groupTotals[group] += snap.pagoda_grams[group] ?? 0;
           }
+        } else {
+          missingPagodaLogsCount += 1;
         }
       }
 
@@ -695,8 +635,10 @@ export async function registerLogRoutes(
         start_date: startDate,
         end_date: endDate,
         daily_totals: dailyTotals,
-        pagoda_coverage: pagodaCoverage,
+        pagoda_coverage: missingPagodaLogsCount === logs.length ? [] : pagodaCoverage,
+        missing_pagoda_logs_count: missingPagodaLogsCount,
         dish_role_counts: dishRoleCounts,
+        missing_dish_role_logs_count: missingDishRoleLogsCount,
         unique_dishes_count: dishStats.size,
         uncosted_logs_count: uncostedLogsCount,
         top_dishes: topDishes,

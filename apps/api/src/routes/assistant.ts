@@ -11,6 +11,7 @@ import {
   AssistantChatResponseSchema,
   AssistantStatusResponseSchema,
   fetchOpenMeteoTemperature,
+  getHouseholdDate,
   getSeasonForDate,
   MemoryCreateInputSchema,
   MemoryPatchInputSchema,
@@ -19,6 +20,7 @@ import {
   type Memory
 } from "@menu-today/domain";
 import { readLlmConfig } from "../llm.js";
+import { findMenuRow } from "../menu-write.js";
 import {
   checkIdempotencyReplay,
   computePayloadFingerprint,
@@ -93,8 +95,8 @@ export async function registerAssistantRoutes(
 
       const { settings } = loadSettingsRow(runtime.db, ctx.familyId);
       const nutCtx = loadNutritionContext(runtime.db);
-      const contextDate =
-        req.body.context_date ?? new Date().toISOString().slice(0, 10);
+      const contextDate = req.body.context_date ?? getHouseholdDate(settings.timezone);
+      const contextMenu = findMenuRow(runtime.db, ctx.familyId, contextDate);
 
       const allCandidates = loadRecommendationCandidates(runtime.db, nutCtx, ctx.visibleUserIds);
       const recentIds = loadRecentRecipeIds(
@@ -145,7 +147,7 @@ export async function registerAssistantRoutes(
         : null;
 
       try {
-        return await runAssistantTurn({
+        const turn = await runAssistantTurn({
           message: req.body.message,
           contextDate,
           joinPoint: req.body.join_point,
@@ -159,8 +161,13 @@ export async function registerAssistantRoutes(
           weatherTempC: weather?.temperature_c ?? null,
           eligibleCandidates: eligible.slice(0, 20),
           allRecipeIds: new Set(allCandidates.map((c) => c.id)),
-          llmConfig
+          llmConfig,
+          fetchImpl: runtime.llmFetchImpl
         });
+        const draft = turn.proposals.menu_draft;
+        if (!draft) return turn;
+        const menu = draft.date === contextDate ? contextMenu : findMenuRow(runtime.db, ctx.familyId, draft.date);
+        return { ...turn, menu_updated_at: menu?.updatedAt };
       } catch (err) {
         req.log.error(
           { err: err instanceof Error ? err.message : err },

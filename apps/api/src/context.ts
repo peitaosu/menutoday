@@ -350,6 +350,7 @@ export function loadRecipeSummaryMap(
   for (const r of rows) {
     map.set(r.id, {
       id: r.id,
+      read_only: r.ownerUserId === null,
       name: r.name,
       description: r.description,
       dish_role: r.dishRole as DishRole,
@@ -441,6 +442,7 @@ export function loadRecipeDetail(
 
   return {
     id: row.id,
+    read_only: row.ownerUserId === null,
     name: row.name,
     description: row.description,
     dish_role: row.dishRole as DishRole,

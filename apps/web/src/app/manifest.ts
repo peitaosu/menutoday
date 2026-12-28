@@ -11,6 +11,6 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     display: "standalone",
     icons: [{ src: "/pizza.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
     background_color: "#faf8f5",
-    theme_color: "#e94b2c"
+    theme_color: "#c6371c"
   };
 }

@@ -126,18 +126,21 @@ describe("capture ingredient matcher", () => {
     });
   });
 
-  it("returns fuzzy candidates and unmatched rows", () => {
+  it("returns fuzzy candidates without auto-binding and unmatched rows", () => {
     const fuzzy = matchIngredientName("嫩豆腐", matcherCtx);
     expect(fuzzy.confidence).toBe("fuzzy");
+    expect(fuzzy.matched_food_id).toBeNull();
+    expect(fuzzy.matched_food_name).toBeNull();
     expect(fuzzy.candidate_foods[0]).toEqual({ id: "food_tofu", name: "豆腐" });
 
     expect(matchIngredientName("鱼子酱", matcherCtx).confidence).toBe("unmatched");
   });
 
-  it("converts common Chinese weight units to grams", () => {
+  it("converts exact Chinese weight units to grams and rejects ambiguous strings", () => {
     expect(parseAmountFields("300g").grams).toBe(300);
     expect(parseAmountFields("1千克").grams).toBe(1000);
-    expect(parseAmountFields("半斤 250g").grams).toBe(250);
+    expect(parseAmountFields("0.5斤").grams).toBe(250);
+    expect(parseAmountFields("半斤 250g").grams).toBeNull();
     expect(parseAmountFields("适量").grams).toBeNull();
   });
 });
@@ -162,7 +165,7 @@ describe("capture extraction orchestrator", () => {
     expect(res.preview.recipe.source_raw).toEqual({ text: "香煎豆腐" });
     expect(res.preview.ingredients[0]).toMatchObject({
       raw_name: "嫩豆腐",
-      matched_food_id: "food_tofu",
+      matched_food_id: null,
       confidence: "fuzzy",
       grams: 300
     });
@@ -193,6 +196,9 @@ describe("capture extraction orchestrator", () => {
       questions: []
     };
     const preview = mapModelOutputToPreview(model, null, null, null, matcherCtx);
+    expect(preview.recipe.dish_role).toBeNull();
+    expect(preview.recipe.servings).toBeNull();
+    expect(preview.can_save_recipe).toBe(false);
     expect(preview.ai_completed_fields).toEqual([
       "cook_minutes",
       "dish_role",

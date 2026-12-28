@@ -101,38 +101,6 @@ export async function downloadBackupArchive(
   return { ok: true, status: res.status, blob, filename };
 }
 
-export async function uploadBackupRestore(
-  file: File
-): Promise<{
-  ok: boolean;
-  status: number;
-  data?: { restored_tables: Record<string, number>; restored_photos: number };
-  error?: string;
-}> {
-  const form = new FormData();
-  form.append("file", file);
-  const res = await fetch(`${configuredBaseUrl}/api/backup/restore`, {
-    method: "POST",
-    credentials: "include",
-    body: form
-  });
-  if (!res.ok) {
-    let message = "恢复失败";
-    try {
-      const err = (await res.json()) as { message?: string };
-      if (err.message) message = err.message;
-    } catch {
-      message = "恢复失败";
-    }
-    return { ok: false, status: res.status, error: message };
-  }
-  const data = (await res.json()) as {
-    restored_tables: Record<string, number>;
-    restored_photos: number;
-  };
-  return { ok: true, status: res.status, data };
-}
-
 export async function fetchPublicShareSsr<T>(
   token: string,
   internalApiBaseUrl: string

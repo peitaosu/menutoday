@@ -36,18 +36,20 @@ export const PreviewIngredientSchema = z.object({
 });
 export type PreviewIngredient = z.infer<typeof PreviewIngredientSchema>;
 
+const CapturePhotosSchema = z.array(PhotoDescriptorSchema).max(5);
+
 export const PartialRecipeDraftSchema = z.object({
   name: z.string().default(""),
   description: z.string().default(""),
-  dish_role: DishRoleSchema.default("mixed"),
+  dish_role: DishRoleSchema.nullable().default(null),
   prep_minutes: z.int().nonnegative().nullable().default(null),
   cook_minutes: z.int().nonnegative().nullable().default(null),
-  servings: z.int().min(1).default(2),
+  servings: z.int().min(1).nullable().default(null),
   seasons: z.array(SeasonSchema).default([]),
   tags: z.array(z.string()).default([]),
   steps: z.array(RecipeStepSchema).default([]),
   notes: z.string().optional(),
-  photos: z.array(PhotoDescriptorSchema).default([]),
+  photos: CapturePhotosSchema.default([]),
   source_name: z.string().nullable().default(null),
   source_url: z.string().nullable().default(null),
   source_raw: z.unknown().nullable().default(null)
@@ -105,14 +107,6 @@ export const CaptureSearchResponseSchema = z.object({
 });
 export type CaptureSearchResponse = z.infer<typeof CaptureSearchResponseSchema>;
 
-export const CaptureExtractInputSchema = z.object({
-  url: z.string().trim().url().optional(),
-  text: z.string().max(40000).optional(),
-  source_url: z.string().trim().url().optional(),
-  photos: z.array(PhotoDescriptorSchema).max(5).default([])
-});
-export type CaptureExtractInput = z.infer<typeof CaptureExtractInputSchema>;
-
 export const CaptureClarifyAnswerSchema = z.object({
   id: z.string().min(1).max(64),
   answer: z.string().trim().min(1).max(500)
@@ -124,16 +118,34 @@ export const CaptureClarifyInputSchema = z.object({
 });
 export type CaptureClarifyInput = z.infer<typeof CaptureClarifyInputSchema>;
 
+export const CaptureExtractInputSchema = z.object({
+  url: z.string().trim().url().optional(),
+  text: z.string().max(40000).optional(),
+  source_url: z.string().trim().url().optional(),
+  photos: CapturePhotosSchema.default([]),
+  prior: CaptureClarifyInputSchema.extend({ preview: CapturePreviewSchema }).optional()
+});
+export type CaptureExtractInput = z.infer<typeof CaptureExtractInputSchema>;
+
 export const CaptureSaveInputSchema = z.object({
   request_id: z.string().trim().min(1).max(128),
   draft_id: EntityIdSchema.optional(),
+  draft_updated_at: TimestampSchema.optional(),
   recipe: RecipeCreateInputSchema,
   alias_bindings: z.array(FoodAliasUpsertInputSchema).default([]),
   ai_completed_fields: z.array(z.string().min(1).max(40)).default([])
 });
 export type CaptureSaveInput = z.infer<typeof CaptureSaveInputSchema>;
 
-export const DraftPayloadSchema = CapturePreviewSchema.partial();
+export const DraftPayloadSchema = CapturePreviewSchema.partial().extend({
+  photos: CapturePhotosSchema.optional(),
+  questions: CaptureExtractionSchema.shape.questions.optional(),
+  answers: z.array(CaptureClarifyAnswerSchema).max(3).optional(),
+  alias_bindings: z.array(z.object({
+    alias: z.string().min(1).max(160),
+    food_id: EntityIdSchema.nullable()
+  })).max(80).optional()
+});
 export type DraftPayload = z.infer<typeof DraftPayloadSchema>;
 
 export const DraftSchema = z.object({

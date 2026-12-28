@@ -14,7 +14,7 @@ import {
 } from "./enums.js";
 import { NutritionEstimateSchema } from "./food.js";
 import { RecipeIngredientSchema, RecipeStepSchema } from "./recipe.js";
-import { PhotoDescriptorSchema } from "./common.js";
+import { ApiErrorSchema, PhotoDescriptorSchema } from "./common.js";
 
 export const RecommendationReasonCodeSchema = z.enum([
   "ai",
@@ -134,6 +134,12 @@ export const MenuGenerateResponseSchema = z.object({
 });
 export type MenuGenerateResponse = z.infer<typeof MenuGenerateResponseSchema>;
 
+export const MenuGenerateConstraintErrorSchema = ApiErrorSchema.extend({
+  code: z.literal("VALIDATION_ERROR"),
+  field: z.literal("constraints"),
+  unsatisfied_constraints: MenuGenerateResponseSchema.shape.unsatisfied_constraints
+});
+
 export const MenuSlotAssignmentSchema = z.object({
   recipe_id: EntityIdSchema,
   servings_override: z.number().positive().max(50).nullable().optional(),
@@ -158,6 +164,10 @@ export const MenuPinInputSchema = z.object({
   updated_at: TimestampSchema
 });
 export type MenuPinInput = z.infer<typeof MenuPinInputSchema>;
+
+export const MenuDeleteQuerySchema = z.object({
+  updated_at: TimestampSchema
+});
 
 export const MenuSwapInputSchema = z.object({
   slot: MealSlotSchema,
